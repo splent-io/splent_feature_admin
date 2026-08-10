@@ -32,7 +32,9 @@
 {% endwith %}
 
 <form method="POST">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {# A bare test app has no CSRFProtect, so the global may not exist;
+   every real product initialises it and emits the token. #}
+{% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
     <div class="row">
         {% for col in columns %}
         <div class="col-md-6 mb-3">
