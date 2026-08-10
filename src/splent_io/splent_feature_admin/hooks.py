@@ -1,5 +1,6 @@
 from splent_framework.hooks.template_hooks import register_template_hook
 from flask import request, url_for
+from flask_babel import gettext as _
 from flask_login import current_user
 from markupsafe import escape
 
@@ -12,7 +13,7 @@ def admin_sidebar_link():
         f'<li class="sidebar-item {active}">'
         f'<a class="sidebar-link" href="{url_for("admin.dashboard")}">'
         '<i class="align-middle" data-feather="settings"></i> '
-        '<span class="align-middle">Admin</span>'
+        f'<span class="align-middle">{escape(_("Admin"))}</span>'
         "</a>"
         "</li>"
     )
@@ -45,14 +46,14 @@ def admin_bar():
     """
     if not (current_user and getattr(current_user, "is_authenticated", False)):
         return ""
-    email = escape(getattr(current_user, "email", None) or "Account")
+    email = escape(getattr(current_user, "email", None) or _("Account"))
     return (
         _ADMIN_BAR_CSS + '<div id="sp-adminbar">'
-        f'<a class="sp-adminbar__brand" href="{url_for("admin.dashboard")}">&#9881; Dashboard</a>'
-        '<a href="/">View site</a>'
+        f'<a class="sp-adminbar__brand" href="{url_for("admin.dashboard")}">&#9881; {escape(_("Dashboard"))}</a>'
+        f'<a href="/">{escape(_("View site"))}</a>'
         '<span class="sp-adminbar__spacer"></span>'
         f'<span class="sp-adminbar__me">{email}</span>'
-        f'<a href="{url_for("auth.logout")}">Log out</a>'
+        f'<a href="{url_for("auth.logout")}">{escape(_("Log out"))}</a>'
         "</div>"
     )
 

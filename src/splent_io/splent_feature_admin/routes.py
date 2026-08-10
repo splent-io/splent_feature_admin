@@ -1,4 +1,5 @@
 from flask import flash, render_template, redirect, url_for, request
+from flask_babel import gettext as _
 
 from splent_framework.decorators.decorators import role_required
 
@@ -32,7 +33,7 @@ def dashboard():
 def model_list(model_name):
     model = AdminService.get_model(model_name)
     if model is None:
-        flash(f"Model '{model_name}' not found.", "danger")
+        flash(_("Model '%(name)s' not found.", name=model_name), "danger")
         return redirect(url_for("admin.dashboard"))
 
     page = request.args.get("page", 1, type=int)
@@ -53,14 +54,14 @@ def model_list(model_name):
 def create(model_name):
     model = AdminService.get_model(model_name)
     if model is None:
-        flash(f"Model '{model_name}' not found.", "danger")
+        flash(_("Model '%(name)s' not found.", name=model_name), "danger")
         return redirect(url_for("admin.dashboard"))
 
     columns = AdminService.get_editable_columns(model)
 
     if request.method == "POST":
         AdminService.create_record(model, request.form.to_dict())
-        flash(f"{model_name} created successfully.", "success")
+        flash(_("%(name)s created successfully.", name=model_name), "success")
         return redirect(url_for("admin.model_list", model_name=model_name))
 
     return render_template(
@@ -77,19 +78,19 @@ def create(model_name):
 def edit(model_name, id):
     model = AdminService.get_model(model_name)
     if model is None:
-        flash(f"Model '{model_name}' not found.", "danger")
+        flash(_("Model '%(name)s' not found.", name=model_name), "danger")
         return redirect(url_for("admin.dashboard"))
 
     record = AdminService.get_record(model, id)
     if record is None:
-        flash(f"{model_name} with id {id} not found.", "danger")
+        flash(_("%(name)s with id %(id)s not found.", name=model_name, id=id), "danger")
         return redirect(url_for("admin.model_list", model_name=model_name))
 
     columns = AdminService.get_editable_columns(model, for_update=True)
 
     if request.method == "POST":
         AdminService.update_record(record, request.form.to_dict(), model)
-        flash(f"{model_name} updated successfully.", "success")
+        flash(_("%(name)s updated successfully.", name=model_name), "success")
         return redirect(url_for("admin.model_list", model_name=model_name))
 
     return render_template(
@@ -106,17 +107,17 @@ def edit(model_name, id):
 def delete(model_name, id):
     model = AdminService.get_model(model_name)
     if model is None:
-        flash(f"Model '{model_name}' not found.", "danger")
+        flash(_("Model '%(name)s' not found.", name=model_name), "danger")
         return redirect(url_for("admin.dashboard"))
 
     record = AdminService.get_record(model, id)
     if record is None:
-        flash(f"{model_name} with id {id} not found.", "danger")
+        flash(_("%(name)s with id %(id)s not found.", name=model_name, id=id), "danger")
         return redirect(url_for("admin.model_list", model_name=model_name))
 
     if request.method == "POST":
         AdminService.delete_record(record)
-        flash(f"{model_name} deleted successfully.", "success")
+        flash(_("%(name)s deleted successfully.", name=model_name), "success")
         return redirect(url_for("admin.model_list", model_name=model_name))
 
     columns = AdminService.get_columns(model)

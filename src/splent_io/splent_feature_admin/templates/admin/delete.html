@@ -1,25 +1,25 @@
 {% extends "base_template.html" %}
 
-{% block title %}Delete {{ model_name }} - Admin{% endblock %}
+{% block title %}{{ _('Delete') }} {{ model_name }} - {{ _('Admin') }}{% endblock %}
 
 {% block breadcrumb %}
 <nav aria-label="breadcrumb">
     <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">Admin</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">{{ _('Admin') }}</a></li>
         <li class="breadcrumb-item"><a href="{{ url_for('admin.model_list', model_name=model_name) }}">{{ model_name }}</a></li>
-        <li class="breadcrumb-item active">Delete</li>
+        <li class="breadcrumb-item active">{{ _('Delete') }}</li>
     </ol>
 </nav>
 {% endblock %}
 
 {% block content %}
 
-<h1 class="h2 mb-4"><b>Delete {{ model_name }}</b></h1>
+<h1 class="h2 mb-4"><b>{{ _('Delete') }} {{ model_name }}</b></h1>
 
 <div class="card border-danger shadow-sm">
     <div class="card-body">
         <p class="card-text mb-3">
-            You are about to permanently delete this <strong>{{ model_name }}</strong> record. This action cannot be undone.
+            {{ _('You are about to permanently delete this %(model)s record. This action cannot be undone.', model=model_name) }}
         </p>
 
         <table class="table table-sm mb-4">
@@ -42,8 +42,8 @@
 
         <form method="POST" class="d-inline">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="btn btn-danger">Confirm Delete</button>
-            <a href="{{ url_for('admin.model_list', model_name=model_name) }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+            <button type="submit" class="btn btn-danger">{{ _('Confirm Delete') }}</button>
+            <a href="{{ url_for('admin.model_list', model_name=model_name) }}" class="btn btn-outline-secondary ms-2">{{ _('Cancel') }}</a>
         </form>
     </div>
 </div>

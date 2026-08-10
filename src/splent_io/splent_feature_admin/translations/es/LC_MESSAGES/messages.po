@@ -1,0 +1,179 @@
+# Spanish translations for PROJECT.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the PROJECT project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PROJECT VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-08-10 15:15+0000\n"
+"PO-Revision-Date: 2026-08-10 15:15+0000\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: es\n"
+"Language-Team: es <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: src/splent_io/splent_feature_admin/hooks.py:16
+#: src/splent_io/splent_feature_admin/templates/admin/delete.html:3
+#: src/splent_io/splent_feature_admin/templates/admin/delete.html:8
+#: src/splent_io/splent_feature_admin/templates/admin/form.html:7
+#: src/splent_io/splent_feature_admin/templates/admin/form.html:12
+#: src/splent_io/splent_feature_admin/templates/admin/list.html:3
+#: src/splent_io/splent_feature_admin/templates/admin/list.html:8
+msgid "Admin"
+msgstr "Administración"
+
+#: src/splent_io/splent_feature_admin/hooks.py:49
+msgid "Account"
+msgstr "Cuenta"
+
+#: src/splent_io/splent_feature_admin/hooks.py:52
+msgid "Dashboard"
+msgstr "Escritorio"
+
+#: src/splent_io/splent_feature_admin/hooks.py:53
+msgid "View site"
+msgstr "Ver el sitio"
+
+#: src/splent_io/splent_feature_admin/hooks.py:56
+msgid "Log out"
+msgstr "Cerrar sesión"
+
+#: src/splent_io/splent_feature_admin/routes.py:36
+#: src/splent_io/splent_feature_admin/routes.py:57
+#: src/splent_io/splent_feature_admin/routes.py:81
+#: src/splent_io/splent_feature_admin/routes.py:110
+#, python-format
+msgid "Model '%(name)s' not found."
+msgstr "No se ha encontrado el modelo '%(name)s'."
+
+#: src/splent_io/splent_feature_admin/routes.py:64
+#, python-format
+msgid "%(name)s created successfully."
+msgstr "Se ha creado %(name)s correctamente."
+
+#: src/splent_io/splent_feature_admin/routes.py:86
+#: src/splent_io/splent_feature_admin/routes.py:115
+#, python-format
+msgid "%(name)s with id %(id)s not found."
+msgstr "No se ha encontrado %(name)s con id %(id)s."
+
+#: src/splent_io/splent_feature_admin/routes.py:93
+#, python-format
+msgid "%(name)s updated successfully."
+msgstr "Se ha actualizado %(name)s correctamente."
+
+#: src/splent_io/splent_feature_admin/routes.py:120
+#, python-format
+msgid "%(name)s deleted successfully."
+msgstr "Se ha eliminado %(name)s correctamente."
+
+#: src/splent_io/splent_feature_admin/templates/admin/dashboard.html:3
+#: src/splent_io/splent_feature_admin/templates/admin/dashboard.html:8
+msgid "Admin Dashboard"
+msgstr "Panel de administración"
+
+#: src/splent_io/splent_feature_admin/templates/admin/dashboard.html:9
+#, python-format
+msgid "%(num)d model"
+msgid_plural "%(num)d models"
+msgstr[0] "%(num)d modelo"
+msgstr[1] "%(num)d modelos"
+
+#: src/splent_io/splent_feature_admin/templates/admin/dashboard.html:30
+#, python-format
+msgid "%(num)d column"
+msgid_plural "%(num)d columns"
+msgstr[0] "%(num)d columna"
+msgstr[1] "%(num)d columnas"
+
+#: src/splent_io/splent_feature_admin/templates/admin/dashboard.html:34
+msgid "Browse"
+msgstr "Explorar"
+
+#: src/splent_io/splent_feature_admin/templates/admin/dashboard.html:35
+msgid "New"
+msgstr "Nuevo"
+
+#: src/splent_io/splent_feature_admin/templates/admin/dashboard.html:45
+msgid ""
+"No models discovered. Make sure your features are loaded and have "
+"SQLAlchemy models defined."
+msgstr ""
+"No se ha encontrado ningún modelo. Comprueba que tus features están "
+"cargadas y tienen modelos SQLAlchemy definidos."
+
+#: src/splent_io/splent_feature_admin/templates/admin/delete.html:3
+#: src/splent_io/splent_feature_admin/templates/admin/delete.html:10
+#: src/splent_io/splent_feature_admin/templates/admin/delete.html:17
+#: src/splent_io/splent_feature_admin/templates/admin/list.html:64
+msgid "Delete"
+msgstr "Eliminar"
+
+#: src/splent_io/splent_feature_admin/templates/admin/delete.html:22
+#, python-format
+msgid ""
+"You are about to permanently delete this %(model)s record. This action "
+"cannot be undone."
+msgstr ""
+"Vas a eliminar definitivamente este registro de %(model)s. Esta acción "
+"no se puede deshacer."
+
+#: src/splent_io/splent_feature_admin/templates/admin/delete.html:45
+msgid "Confirm Delete"
+msgstr "Eliminar definitivamente"
+
+#: src/splent_io/splent_feature_admin/templates/admin/delete.html:46
+#: src/splent_io/splent_feature_admin/templates/admin/form.html:89
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: src/splent_io/splent_feature_admin/templates/admin/form.html:5
+#: src/splent_io/splent_feature_admin/templates/admin/list.html:63
+msgid "Edit"
+msgstr "Editar"
+
+#: src/splent_io/splent_feature_admin/templates/admin/form.html:5
+#: src/splent_io/splent_feature_admin/templates/admin/form.html:87
+msgid "Create"
+msgstr "Crear"
+
+#: src/splent_io/splent_feature_admin/templates/admin/form.html:87
+msgid "Save changes"
+msgstr "Guardar los cambios"
+
+#: src/splent_io/splent_feature_admin/templates/admin/list.html:18
+#, python-format
+msgid "New %(model)s"
+msgstr "Nuevo %(model)s"
+
+#: src/splent_io/splent_feature_admin/templates/admin/list.html:44
+msgid "Actions"
+msgstr "Acciones"
+
+#: src/splent_io/splent_feature_admin/templates/admin/list.html:73
+msgid "Pagination"
+msgstr "Paginación"
+
+#: src/splent_io/splent_feature_admin/templates/admin/list.html:76
+msgid "Previous"
+msgstr "Anterior"
+
+#: src/splent_io/splent_feature_admin/templates/admin/list.html:88
+msgid "Next"
+msgstr "Siguiente"
+
+#: src/splent_io/splent_feature_admin/templates/admin/list.html:96
+#, python-format
+msgid "No records found for %(model)s."
+msgstr "No se han encontrado registros de %(model)s."
+
+#: src/splent_io/splent_feature_admin/templates/admin/list.html:97
+msgid "Create the first one."
+msgstr "Crea el primero."
+

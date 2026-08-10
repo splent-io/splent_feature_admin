@@ -1,11 +1,11 @@
 {% extends "base_template.html" %}
 
-{% block title %}{{ model_name }} - Admin{% endblock %}
+{% block title %}{{ model_name }} - {{ _('Admin') }}{% endblock %}
 
 {% block breadcrumb %}
 <nav aria-label="breadcrumb">
     <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">Admin</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">{{ _('Admin') }}</a></li>
         <li class="breadcrumb-item active">{{ model_name }}</li>
     </ol>
 </nav>
@@ -15,7 +15,7 @@
 
 <div class="d-flex flex-column align-items-start gap-2 mb-4">
     <h1 class="h2 mb-0"><b>{{ model_name }}</b></h1>
-    <a href="{{ url_for('admin.create', model_name=model_name) }}" class="btn btn-success">+ New {{ model_name }}</a>
+    <a href="{{ url_for('admin.create', model_name=model_name) }}" class="btn btn-success">+ {{ _('New %(model)s', model=model_name) }}</a>
 </div>
 
 {% with messages = get_flashed_messages(with_categories=true) %}
@@ -41,7 +41,7 @@
                     {% if col.foreign_key %}<span class="badge bg-info text-dark">FK</span>{% endif %}
                 </th>
                 {% endfor %}
-                <th class="text-end">Actions</th>
+                <th class="text-end">{{ _('Actions') }}</th>
             </tr>
         </thead>
         <tbody>
@@ -60,8 +60,8 @@
                 </td>
                 {% endfor %}
                 <td class="text-end text-nowrap">
-                    <a href="{{ url_for('admin.edit', model_name=model_name, id=record.id) }}" class="btn btn-sm btn-outline-primary">Edit</a>
-                    <a href="{{ url_for('admin.delete', model_name=model_name, id=record.id) }}" class="btn btn-sm btn-outline-danger">Delete</a>
+                    <a href="{{ url_for('admin.edit', model_name=model_name, id=record.id) }}" class="btn btn-sm btn-outline-primary">{{ _('Edit') }}</a>
+                    <a href="{{ url_for('admin.delete', model_name=model_name, id=record.id) }}" class="btn btn-sm btn-outline-danger">{{ _('Delete') }}</a>
                 </td>
             </tr>
             {% endfor %}
@@ -70,10 +70,10 @@
 </div>
 
 {% if pagination.pages > 1 %}
-<nav aria-label="Pagination">
+<nav aria-label="{{ _('Pagination') }}">
     <ul class="pagination justify-content-center">
         <li class="page-item {{ 'disabled' if not pagination.has_prev }}">
-            <a class="page-link" href="{{ url_for('admin.model_list', model_name=model_name, page=pagination.prev_num) }}">Previous</a>
+            <a class="page-link" href="{{ url_for('admin.model_list', model_name=model_name, page=pagination.prev_num) }}">{{ _('Previous') }}</a>
         </li>
         {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
             {% if p %}
@@ -85,7 +85,7 @@
             {% endif %}
         {% endfor %}
         <li class="page-item {{ 'disabled' if not pagination.has_next }}">
-            <a class="page-link" href="{{ url_for('admin.model_list', model_name=model_name, page=pagination.next_num) }}">Next</a>
+            <a class="page-link" href="{{ url_for('admin.model_list', model_name=model_name, page=pagination.next_num) }}">{{ _('Next') }}</a>
         </li>
     </ul>
 </nav>
@@ -93,8 +93,8 @@
 
 {% else %}
 <div class="alert alert-info">
-    No records found for <strong>{{ model_name }}</strong>.
-    <a href="{{ url_for('admin.create', model_name=model_name) }}">Create the first one.</a>
+    {{ _('No records found for %(model)s.', model=model_name) }}
+    <a href="{{ url_for('admin.create', model_name=model_name) }}">{{ _('Create the first one.') }}</a>
 </div>
 {% endif %}
 

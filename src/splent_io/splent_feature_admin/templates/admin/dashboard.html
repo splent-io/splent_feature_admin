@@ -1,12 +1,12 @@
 {% extends "base_template.html" %}
 
-{% block title %}Admin Dashboard{% endblock %}
+{% block title %}{{ _('Admin Dashboard') }}{% endblock %}
 
 {% block content %}
 
 <div class="d-flex flex-column align-items-start gap-2 mb-4">
-    <h1 class="h2 mb-0"><b>Admin Dashboard</b></h1>
-    <span class="badge bg-secondary fs-6">{{ models|length }} model{{ 's' if models|length != 1 }}</span>
+    <h1 class="h2 mb-0"><b>{{ _('Admin Dashboard') }}</b></h1>
+    <span class="badge bg-secondary fs-6">{{ ngettext('%(num)d model', '%(num)d models', models|length) }}</span>
 </div>
 
 {% with messages = get_flashed_messages(with_categories=true) %}
@@ -27,12 +27,12 @@
         <div class="card h-100 shadow-sm">
             <div class="card-body d-flex flex-column">
                 <h5 class="card-title mb-1">{{ model.name }}</h5>
-                <p class="text-muted small mb-3">{{ model.columns }} column{{ 's' if model.columns != 1 }}</p>
+                <p class="text-muted small mb-3">{{ ngettext('%(num)d column', '%(num)d columns', model.columns) }}</p>
                 <div class="mt-auto d-flex justify-content-between align-items-center">
                     <span class="badge bg-primary rounded-pill fs-6">{{ model.count }}</span>
                     <div>
-                        <a href="{{ url_for('admin.model_list', model_name=model.name) }}" class="btn btn-sm btn-outline-primary">Browse</a>
-                        <a href="{{ url_for('admin.create', model_name=model.name) }}" class="btn btn-sm btn-outline-success">+ New</a>
+                        <a href="{{ url_for('admin.model_list', model_name=model.name) }}" class="btn btn-sm btn-outline-primary">{{ _('Browse') }}</a>
+                        <a href="{{ url_for('admin.create', model_name=model.name) }}" class="btn btn-sm btn-outline-success">+ {{ _('New') }}</a>
                     </div>
                 </div>
             </div>
@@ -42,7 +42,7 @@
 </div>
 {% else %}
 <div class="alert alert-info">
-    No models discovered. Make sure your features are loaded and have SQLAlchemy models defined.
+    {{ _('No models discovered. Make sure your features are loaded and have SQLAlchemy models defined.') }}
 </div>
 {% endif %}
 
