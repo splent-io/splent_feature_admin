@@ -1,4 +1,7 @@
-from splent_framework.hooks.template_hooks import register_template_hook
+from splent_framework.hooks.template_hooks import (
+    get_template_hooks,
+    register_template_hook,
+)
 from flask import request, url_for
 from flask_babel import gettext as _
 from flask_login import current_user
@@ -47,10 +50,14 @@ def admin_bar():
     if not (current_user and getattr(current_user, "is_authenticated", False)):
         return ""
     email = escape(getattr(current_user, "email", None) or _("Account"))
+    # Content features add links about the page being read (edit it, create
+    # a sibling) without this feature knowing any of them by name.
+    context = "".join(hook() for hook in get_template_hooks("admin.bar.context"))
     return (
         _ADMIN_BAR_CSS + '<div id="sp-adminbar">'
         f'<a class="sp-adminbar__brand" href="{url_for("admin.dashboard")}">&#9881; {escape(_("Dashboard"))}</a>'
         f'<a href="/">{escape(_("View site"))}</a>'
+        f"{context}"
         '<span class="sp-adminbar__spacer"></span>'
         f'<span class="sp-adminbar__me">{email}</span>'
         f'<a href="{url_for("auth.logout")}">{escape(_("Log out"))}</a>'
