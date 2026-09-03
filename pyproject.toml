@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "splent_feature_admin"
-version = "1.4.0"
+version = "1.5.0"
 readme = "README.md"
 requires-python = ">=3.13"
 
@@ -51,7 +51,7 @@ signals  = []
 
 [tool.splent.contract.extensible]
 services  = ["AdminService"]
-templates = ["admin/dashboard.html", "admin/delete.html", "admin/form.html", "admin/list.html"]
+templates = ["admin/dashboard.html", "admin/delete.html", "admin/error.html", "admin/form.html", "admin/list.html"]
 models    = []
 hooks     = ["layout.authenticated_sidebar", "layout.body_start"]
 routes    = false
