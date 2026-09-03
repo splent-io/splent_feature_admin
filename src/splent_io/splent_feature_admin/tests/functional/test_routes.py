@@ -20,7 +20,10 @@ def test_dashboard_accessible_when_logged_in(logged_in_client):
     assert response.status_code == 200
     # The User card sends the admin to the accounts screen when the auth
     # feature offers one, and to the generic list otherwise.
-    assert b'href="/admin/users"' in response.data or b'href="/admin/User"' in response.data
+    assert (
+        b'href="/admin/users"' in response.data
+        or b'href="/admin/User"' in response.data
+    )
 
 
 def test_model_list_requires_login(test_client):
