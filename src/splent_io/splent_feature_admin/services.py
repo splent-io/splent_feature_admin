@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from sqlalchemy import inspect as sa_inspect
 
 from splent_framework.db import db
@@ -38,11 +40,34 @@ def _protected_columns(model: type, for_update: bool = False) -> set[str]:
     return protected
 
 
+def _is_boolean(col_type: str) -> bool:
+    t = col_type.upper()
+    return "BOOL" in t or t.startswith("TINYINT")
+
+
+def _scalar_default(col):
+    """The value a column takes when the form leaves it blank, if it is a
+    plain value. A callable default (a timestamp) is left to the database
+    layer, which is the whole point of not sending anything for it."""
+    default = col.default
+    if default is None or getattr(default, "is_callable", False):
+        return None
+    return getattr(default, "arg", None)
+
+
 def _coerce_value(value: str, col_type: str):
     """Coerce a form string value to the appropriate Python type."""
     t = col_type.upper()
-    if "BOOL" in t:
+    if _is_boolean(t):
         return value in ("1", "true", "True", "on", "yes")
+    if "DATE" in t or "TIME" in t:
+        # The form sends what a datetime-local input produces, which the
+        # database driver does not read as a date. Anything else is passed
+        # through so the database says what is wrong with it.
+        try:
+            return datetime.fromisoformat(value)
+        except (ValueError, TypeError):
+            return value
     if "INT" in t:
         try:
             return int(value)
@@ -83,6 +108,11 @@ class AdminService:
             fk = None
             if col.foreign_keys:
                 fk = str(list(col.foreign_keys)[0].target_fullname)
+            # A column with a default (created_at, active, role) is filled in
+            # by the model or the database when the form leaves it blank, so
+            # the form must not insist on it and the writes below must not
+            # send an empty string in its place.
+            has_default = col.default is not None or col.server_default is not None
             cols.append(
                 {
                     "name": col.name,
@@ -90,6 +120,9 @@ class AdminService:
                     "primary_key": col.primary_key,
                     "nullable": col.nullable,
                     "foreign_key": fk,
+                    "has_default": has_default,
+                    "required": not col.nullable and not has_default,
+                    "default_value": _scalar_default(col),
                 }
             )
         return cols
@@ -147,11 +180,27 @@ class AdminService:
 
         data = {}
         for key, value in form_data.items():
-            if key in editable:
-                if value == "" and key in nullable:
+            if key not in editable:
+                continue
+            if value == "":
+                # Blank means "whatever it would be": NULL when allowed, the
+                # column's default otherwise. Sending "" to a DATETIME or an
+                # INTEGER is what used to fail the whole insert.
+                if key in nullable:
                     data[key] = None
-                else:
-                    data[key] = _coerce_value(value, type_map.get(key, ""))
+                continue
+            data[key] = _coerce_value(value, type_map.get(key, ""))
+
+        # A browser sends nothing for an unticked checkbox, so its absence
+        # is the answer. Only when the form was actually posted, which is
+        # the case here.
+        for col in columns:
+            if (
+                col["name"] in editable
+                and _is_boolean(col["type"])
+                and col["name"] not in form_data
+            ):
+                data[col["name"]] = False
 
         record = model(**data)
         db.session.add(record)
@@ -169,11 +218,25 @@ class AdminService:
         type_map = {c["name"]: c["type"] for c in columns}
 
         for key, value in form_data.items():
-            if key in editable:
-                if value == "" and key in nullable:
+            if key not in editable:
+                continue
+            if value == "":
+                # Blank clears a nullable column and leaves any other alone,
+                # so a required timestamp keeps what it had.
+                if key in nullable:
                     setattr(record, key, None)
-                else:
-                    setattr(record, key, _coerce_value(value, type_map.get(key, "")))
+                continue
+            setattr(record, key, _coerce_value(value, type_map.get(key, "")))
+
+        # Unticking the switch is the only way to deactivate an account from
+        # here, and an unticked checkbox is simply absent from the post.
+        for col in columns:
+            if (
+                col["name"] in editable
+                and _is_boolean(col["type"])
+                and col["name"] not in form_data
+            ):
+                setattr(record, col["name"], False)
 
         db.session.commit()
 

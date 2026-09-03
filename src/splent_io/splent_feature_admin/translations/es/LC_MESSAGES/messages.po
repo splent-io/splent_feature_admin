@@ -177,3 +177,6 @@ msgstr "No se han encontrado registros de %(model)s."
 msgid "Create the first one."
 msgstr "Crea el primero."
 
+
+msgid "Manage accounts"
+msgstr "Gestionar cuentas"

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-08-10 15:15+0000\n"
+"POT-Creation-Date: 2026-09-03 11:05+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: src/splent_io/splent_feature_admin/hooks.py:16
+#: src/splent_io/splent_feature_admin/hooks.py:19
 #: src/splent_io/splent_feature_admin/templates/admin/delete.html:3
 #: src/splent_io/splent_feature_admin/templates/admin/delete.html:8
 #: src/splent_io/splent_feature_admin/templates/admin/form.html:7
@@ -27,47 +27,47 @@ msgstr ""
 msgid "Admin"
 msgstr ""
 
-#: src/splent_io/splent_feature_admin/hooks.py:49
+#: src/splent_io/splent_feature_admin/hooks.py:52
 msgid "Account"
 msgstr ""
 
-#: src/splent_io/splent_feature_admin/hooks.py:52
+#: src/splent_io/splent_feature_admin/hooks.py:58
 msgid "Dashboard"
 msgstr ""
 
-#: src/splent_io/splent_feature_admin/hooks.py:53
+#: src/splent_io/splent_feature_admin/hooks.py:59
 msgid "View site"
 msgstr ""
 
-#: src/splent_io/splent_feature_admin/hooks.py:56
+#: src/splent_io/splent_feature_admin/hooks.py:63
 msgid "Log out"
 msgstr ""
 
-#: src/splent_io/splent_feature_admin/routes.py:36
-#: src/splent_io/splent_feature_admin/routes.py:57
-#: src/splent_io/splent_feature_admin/routes.py:81
-#: src/splent_io/splent_feature_admin/routes.py:110
+#: src/splent_io/splent_feature_admin/routes.py:43
+#: src/splent_io/splent_feature_admin/routes.py:64
+#: src/splent_io/splent_feature_admin/routes.py:88
+#: src/splent_io/splent_feature_admin/routes.py:117
 #, python-format
 msgid "Model '%(name)s' not found."
 msgstr ""
 
-#: src/splent_io/splent_feature_admin/routes.py:64
+#: src/splent_io/splent_feature_admin/routes.py:71
 #, python-format
 msgid "%(name)s created successfully."
 msgstr ""
 
-#: src/splent_io/splent_feature_admin/routes.py:86
-#: src/splent_io/splent_feature_admin/routes.py:115
+#: src/splent_io/splent_feature_admin/routes.py:93
+#: src/splent_io/splent_feature_admin/routes.py:122
 #, python-format
 msgid "%(name)s with id %(id)s not found."
 msgstr ""
 
-#: src/splent_io/splent_feature_admin/routes.py:93
+#: src/splent_io/splent_feature_admin/routes.py:100
 #, python-format
 msgid "%(name)s updated successfully."
 msgstr ""
 
-#: src/splent_io/splent_feature_admin/routes.py:120
+#: src/splent_io/splent_feature_admin/routes.py:127
 #, python-format
 msgid "%(name)s deleted successfully."
 msgstr ""
@@ -91,15 +91,19 @@ msgid_plural "%(num)d columns"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/splent_io/splent_feature_admin/templates/admin/dashboard.html:34
+#: src/splent_io/splent_feature_admin/templates/admin/dashboard.html:35
+msgid "Manage accounts"
+msgstr ""
+
+#: src/splent_io/splent_feature_admin/templates/admin/dashboard.html:37
 msgid "Browse"
 msgstr ""
 
-#: src/splent_io/splent_feature_admin/templates/admin/dashboard.html:35
+#: src/splent_io/splent_feature_admin/templates/admin/dashboard.html:38
 msgid "New"
 msgstr ""
 
-#: src/splent_io/splent_feature_admin/templates/admin/dashboard.html:45
+#: src/splent_io/splent_feature_admin/templates/admin/dashboard.html:49
 msgid ""
 "No models discovered. Make sure your features are loaded and have "
 "SQLAlchemy models defined."
@@ -119,12 +123,12 @@ msgid ""
 "cannot be undone."
 msgstr ""
 
-#: src/splent_io/splent_feature_admin/templates/admin/delete.html:45
+#: src/splent_io/splent_feature_admin/templates/admin/delete.html:47
 msgid "Confirm Delete"
 msgstr ""
 
-#: src/splent_io/splent_feature_admin/templates/admin/delete.html:46
-#: src/splent_io/splent_feature_admin/templates/admin/form.html:89
+#: src/splent_io/splent_feature_admin/templates/admin/delete.html:48
+#: src/splent_io/splent_feature_admin/templates/admin/form.html:109
 msgid "Cancel"
 msgstr ""
 
@@ -134,11 +138,11 @@ msgid "Edit"
 msgstr ""
 
 #: src/splent_io/splent_feature_admin/templates/admin/form.html:5
-#: src/splent_io/splent_feature_admin/templates/admin/form.html:87
+#: src/splent_io/splent_feature_admin/templates/admin/form.html:107
 msgid "Create"
 msgstr ""
 
-#: src/splent_io/splent_feature_admin/templates/admin/form.html:87
+#: src/splent_io/splent_feature_admin/templates/admin/form.html:107
 msgid "Save changes"
 msgstr ""
 

@@ -31,8 +31,12 @@
                 <div class="mt-auto d-flex justify-content-between align-items-center">
                     <span class="badge bg-primary rounded-pill fs-6">{{ model.count }}</span>
                     <div>
+                        {% if model.name == 'User' and users_url %}
+                        <a href="{{ users_url }}" class="btn btn-sm btn-primary">{{ _('Manage accounts') }}</a>
+                        {% else %}
                         <a href="{{ url_for('admin.model_list', model_name=model.name) }}" class="btn btn-sm btn-outline-primary">{{ _('Browse') }}</a>
                         <a href="{{ url_for('admin.create', model_name=model.name) }}" class="btn btn-sm btn-outline-success">+ {{ _('New') }}</a>
+                        {% endif %}
                     </div>
                 </div>
             </div>

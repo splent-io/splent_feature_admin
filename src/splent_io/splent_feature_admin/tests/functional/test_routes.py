@@ -18,7 +18,9 @@ def test_dashboard_requires_login(test_client):
 def test_dashboard_accessible_when_logged_in(logged_in_client):
     response = logged_in_client.get("/admin")
     assert response.status_code == 200
-    assert b'href="/admin/User"' in response.data
+    # The User card sends the admin to the accounts screen when the auth
+    # feature offers one, and to the generic list otherwise.
+    assert b'href="/admin/users"' in response.data or b'href="/admin/User"' in response.data
 
 
 def test_model_list_requires_login(test_client):
@@ -47,3 +49,105 @@ def test_create_form_renders(logged_in_client):
 def test_delete_nonexistent_record_redirects(logged_in_client):
     response = logged_in_client.get("/admin/User/99999/delete", follow_redirects=True)
     assert response.request.path == "/admin/User"
+
+
+# Creating an account is the one thing every admin does on day one, and the
+# form used to demand a typed created_at and stored an unticked switch as
+# whatever the database felt like. These pin the behaviour a browser sees.
+
+
+def _users():
+    from splent_io.splent_feature_auth.models import User
+
+    return User
+
+
+def test_create_user_with_only_email_and_password(logged_in_client, test_app):
+    response = logged_in_client.post(
+        "/admin/User/create",
+        data={
+            "email": "new@example.com",
+            "password": "s3cret",
+            "created_at": "",
+            "active": "1",
+        },
+        follow_redirects=False,
+    )
+    assert response.status_code == 302
+    with test_app.app_context():
+        user = _users().query.filter_by(email="new@example.com").first()
+        assert user is not None
+        assert user.created_at is not None
+        assert user.active is True
+        assert user.password != "s3cret"
+        assert user.check_password("s3cret")
+
+
+def test_created_user_can_log_in(logged_in_client, test_client, test_app):
+    logged_in_client.post(
+        "/admin/User/create",
+        data={
+            "email": "new@example.com",
+            "password": "s3cret",
+            "created_at": "",
+            "active": "1",
+        },
+    )
+    logged_in_client.get("/logout")
+    response = test_client.post(
+        "/login",
+        data={"email": "new@example.com", "password": "s3cret"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 302
+
+
+def test_create_form_does_not_demand_a_timestamp(logged_in_client):
+    response = logged_in_client.get("/admin/User/create")
+    html = response.data.decode()
+    created_at = html[
+        html.index('name="created_at"') - 200 : html.index('name="created_at"') + 200
+    ]
+    assert "required" not in created_at
+    assert 'type="password"' in html
+
+
+def test_unticking_the_switch_deactivates_the_account(
+    logged_in_client, test_app, admin_user
+):
+    with test_app.app_context():
+        user = _users()(email="other@example.com", password="x", active=True)
+        from splent_framework.db import db
+
+        db.session.add(user)
+        db.session.commit()
+        user_id = user.id
+    response = logged_in_client.post(
+        f"/admin/User/{user_id}",
+        data={"email": "other@example.com", "created_at": ""},
+        follow_redirects=False,
+    )
+    assert response.status_code == 302
+    with test_app.app_context():
+        user = test_app.extensions["sqlalchemy"].session.get(_users(), user_id)
+        assert user.active is False
+        assert user.created_at is not None
+
+
+def test_a_datetime_typed_by_the_browser_is_stored(logged_in_client, test_app):
+    logged_in_client.post(
+        "/admin/User/create",
+        data={
+            "email": "dated@example.com",
+            "password": "x",
+            "created_at": "2026-09-01T10:30",
+            "active": "1",
+        },
+    )
+    with test_app.app_context():
+        user = _users().query.filter_by(email="dated@example.com").first()
+        assert (
+            user.created_at.year == 2026
+            and user.created_at.month == 9
+            and user.created_at.day == 1
+        )

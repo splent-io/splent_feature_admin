@@ -44,7 +44,7 @@
                 {% if col.foreign_key %}
                     <span class="badge bg-info text-dark">FK: {{ col.foreign_key }}</span>
                 {% endif %}
-                {% if not col.nullable %}
+                {% if col.required %}
                     <span class="text-danger">*</span>
                 {% endif %}
             </label>
@@ -56,7 +56,7 @@
                     name="{{ col.name }}"
                     class="form-control"
                     rows="4"
-                    {{ 'required' if not col.nullable }}
+                    {{ 'required' if col.required }}
                 >{{ record[col.name] if record and record.__dict__.get(col.name) is not none else '' }}</textarea>
             {% elif col_type == 'BOOLEAN' or col_type == 'TINYINT' %}
                 <div class="form-check form-switch mt-2">
@@ -66,17 +66,35 @@
                         name="{{ col.name }}"
                         value="1"
                         class="form-check-input"
-                        {{ 'checked' if record and record.__dict__.get(col.name) }}
+                        {{ 'checked' if (record and record.__dict__.get(col.name)) or (not record and col.default_value) }}
                     >
                 </div>
             {% else %}
+                {% if col_type in ('INTEGER', 'INT', 'BIGINT', 'SMALLINT', 'FLOAT', 'DECIMAL', 'NUMERIC', 'DOUBLE') %}
+                    {% set input_type = 'number' %}
+                {% elif col_type == 'DATETIME' or col_type == 'TIMESTAMP' %}
+                    {% set input_type = 'datetime-local' %}
+                {% elif col_type == 'DATE' %}
+                    {% set input_type = 'date' %}
+                {% elif col.name == 'password' %}
+                    {% set input_type = 'password' %}
+                {% else %}
+                    {% set input_type = 'text' %}
+                {% endif %}
+                {% set current = record.__dict__.get(col.name) if record else none %}
+                {% if current is not none and input_type == 'datetime-local' %}
+                    {% set current = current.strftime('%Y-%m-%dT%H:%M') %}
+                {% elif current is not none and input_type == 'date' %}
+                    {% set current = current.strftime('%Y-%m-%d') %}
+                {% endif %}
                 <input
-                    type="{{ 'number' if col_type in ('INTEGER', 'INT', 'BIGINT', 'SMALLINT', 'FLOAT', 'DECIMAL', 'NUMERIC', 'DOUBLE') else 'text' }}"
+                    type="{{ input_type }}"
                     id="{{ col.name }}"
                     name="{{ col.name }}"
                     class="form-control"
-                    value="{{ record.__dict__.get(col.name, '') if record and record.__dict__.get(col.name) is not none else '' }}"
-                    {{ 'required' if not col.nullable }}
+                    value="{{ current if current is not none else '' }}"
+                    {{ 'required' if col.required }}
+                    {{ 'autocomplete=new-password' if input_type == 'password' }}
                     {{ 'step=any' if col_type in ('FLOAT', 'DECIMAL', 'NUMERIC', 'DOUBLE') }}
                 >
             {% endif %}

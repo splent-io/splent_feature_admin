@@ -1,4 +1,4 @@
-from flask import flash, render_template, redirect, url_for, request
+from flask import current_app, flash, render_template, redirect, url_for, request
 from flask_babel import gettext as _
 
 from splent_framework.decorators.decorators import role_required
@@ -25,7 +25,16 @@ def dashboard():
                 "columns": len(AdminService.get_columns(cls)),
             }
         )
-    return render_template("admin/dashboard.html", models=model_stats)
+    # Accounts have their own screen when the auth feature provides one:
+    # the generic form cannot set a role, so it is the wrong door for them.
+    users_url = (
+        url_for("auth.admin_users")
+        if "auth.admin_users" in current_app.view_functions
+        else None
+    )
+    return render_template(
+        "admin/dashboard.html", models=model_stats, users_url=users_url
+    )
 
 
 @admin_bp.route("/admin/<model_name>", methods=["GET"])
