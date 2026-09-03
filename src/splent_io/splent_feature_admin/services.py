@@ -1,6 +1,8 @@
+import re
 from datetime import datetime
 
 from sqlalchemy import inspect as sa_inspect
+from sqlalchemy.exc import SQLAlchemyError
 
 from splent_framework.db import db
 
@@ -21,23 +23,29 @@ _PROTECTED_COLUMNS = {
     "MediaItem": {"access", "owner_feature", "owner_ref", "filename", "url"},
 }
 
-# Columns writable on create but not on update. The User constructor hashes
-# a password it receives, but a plain setattr on an existing record would
-# store it in clear and lock the account out of login.
-_CREATE_ONLY_COLUMNS = {
-    "User": {"password"},
-}
+# What a database says when it refuses a row, in the dialects a product may
+# run on. The reason only survives in the driver's own text once SQLAlchemy
+# has wrapped it, so it is read from there, best effort.
+_DUPLICATE_MARKERS = ("duplicate", "unique")
+_MISSING_MARKERS = ("cannot be null", "not null", "null value")
 
 
 def _model_name(model: type) -> str:
     return getattr(model, "__name__", "") or ""
 
 
-def _protected_columns(model: type, for_update: bool = False) -> set[str]:
-    protected = set(_PROTECTED_COLUMNS.get(_model_name(model), set()))
-    if for_update:
-        protected |= _CREATE_ONLY_COLUMNS.get(_model_name(model), set())
-    return protected
+def _protected_columns(model: type) -> set[str]:
+    return set(_PROTECTED_COLUMNS.get(_model_name(model), set()))
+
+
+def _is_secret(name: str) -> bool:
+    """Whether a column holds a credential: "password", or anything ending
+    in "_hash". Whatever the model, its value is never shown, not in a list,
+    a form or a confirmation. It is written on create only, where the model's
+    constructor gets to hash it; a plain setattr on an existing record would
+    store the typed text in clear and lock the account out of login."""
+    lowered = name.lower()
+    return lowered == "password" or lowered.endswith("_hash")
 
 
 def _is_boolean(col_type: str) -> bool:
@@ -79,6 +87,19 @@ def _coerce_value(value: str, col_type: str):
         except (ValueError, TypeError):
             return value
     return value
+
+
+def _commit():
+    """Commit, or roll back and re-raise so the caller can say why.
+
+    A refused flush leaves the session unusable until it is rolled back, and
+    the caller still has a page to render with that same session.
+    """
+    try:
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        raise
 
 
 class AdminService:
@@ -123,14 +144,20 @@ class AdminService:
                     "has_default": has_default,
                     "required": not col.nullable and not has_default,
                     "default_value": _scalar_default(col),
+                    "secret": _is_secret(col.name),
                 }
             )
         return cols
 
     @staticmethod
+    def get_display_columns(model: type) -> list[dict]:
+        """Return columns whose values may be shown: all but the secrets."""
+        return [c for c in AdminService.get_columns(model) if not c["secret"]]
+
+    @staticmethod
     def get_list_columns(model: type) -> list[dict]:
         """Return columns suitable for the list view (filtered and capped)."""
-        cols = AdminService.get_columns(model)
+        cols = AdminService.get_display_columns(model)
         filtered = [
             c
             for c in cols
@@ -142,16 +169,59 @@ class AdminService:
     def get_editable_columns(model: type, for_update: bool = False) -> list[dict]:
         """Return columns that can be edited.
 
-        Excludes primary keys and the security-relevant columns listed in
-        _PROTECTED_COLUMNS. create_record and update_record filter against
-        this same set, so a hand-crafted POST cannot reach them either.
+        Excludes primary keys, the security-relevant columns listed in
+        _PROTECTED_COLUMNS and, on update, the secrets (see _is_secret).
+        create_record and update_record filter against this same set, so a
+        hand-crafted POST cannot reach them either.
         """
-        protected = _protected_columns(model, for_update=for_update)
+        protected = _protected_columns(model)
         return [
             c
             for c in AdminService.get_columns(model)
-            if not c["primary_key"] and c["name"] not in protected
+            if not c["primary_key"]
+            and c["name"] not in protected
+            and not (for_update and c["secret"])
         ]
+
+    @staticmethod
+    def explain_error(error: Exception, model: type) -> tuple[str | None, str | None]:
+        """What went wrong in a refused write, as far as the driver says.
+
+        Returns ``(reason, column)``. The reason is "duplicate" when a unique
+        value is already taken, "missing" when a required column got no
+        value, and None otherwise; the column is the one of ``model`` the
+        message names, or None when it names none. Tokens are tried from the
+        end because MySQL quotes the offending value before the key, and the
+        value may happen to spell a column name. Best effort throughout, so
+        the caller needs a message for the case where nothing is known.
+        """
+        text = str(getattr(error, "orig", None) or error)
+        lowered = text.lower()
+        reason = None
+        if any(marker in lowered for marker in _DUPLICATE_MARKERS):
+            reason = "duplicate"
+        elif any(marker in lowered for marker in _MISSING_MARKERS):
+            reason = "missing"
+
+        names = {c["name"] for c in AdminService.get_columns(model)}
+        column = None
+        for token in reversed(re.findall(r"[\w.]+", text)):
+            candidate = token.rsplit(".", 1)[-1]
+            if candidate in names:
+                column = candidate
+                break
+        return reason, column
+
+    @staticmethod
+    def deactivates(model: type, form_data: dict) -> bool:
+        """Whether writing ``form_data`` would switch the record's ``active``
+        column off. The framework's gates read that column on every request,
+        so the route refuses it for the account doing the editing. An absent
+        checkbox counts as off, exactly as update_record treats it."""
+        for col in AdminService.get_editable_columns(model, for_update=True):
+            if col["name"] == "active" and _is_boolean(col["type"]):
+                return not _coerce_value(form_data.get("active", ""), col["type"])
+        return False
 
     # ── CRUD operations ──────────────────────────────────────────────────
 
@@ -172,7 +242,11 @@ class AdminService:
 
     @staticmethod
     def create_record(model: type, form_data: dict):
-        """Create a new record from form data."""
+        """Create a new record from form data.
+
+        Raises SQLAlchemyError when the database refuses the row, with the
+        session already rolled back.
+        """
         columns = AdminService.get_columns(model)
         editable = {c["name"] for c in AdminService.get_editable_columns(model)}
         nullable = {c["name"] for c in columns if c["nullable"]}
@@ -204,12 +278,16 @@ class AdminService:
 
         record = model(**data)
         db.session.add(record)
-        db.session.commit()
+        _commit()
         return record
 
     @staticmethod
     def update_record(record, form_data: dict, model: type):
-        """Update an existing record from form data."""
+        """Update an existing record from form data.
+
+        Raises SQLAlchemyError when the database refuses the change, with the
+        session rolled back and the record expired to what is stored.
+        """
         columns = AdminService.get_columns(model)
         editable = {
             c["name"] for c in AdminService.get_editable_columns(model, for_update=True)
@@ -238,10 +316,14 @@ class AdminService:
             ):
                 setattr(record, col["name"], False)
 
-        db.session.commit()
+        _commit()
 
     @staticmethod
     def delete_record(record):
-        """Delete a record from the database."""
+        """Delete a record from the database.
+
+        Raises SQLAlchemyError when the database refuses, typically because
+        other rows still point at this one, with the session rolled back.
+        """
         db.session.delete(record)
-        db.session.commit()
+        _commit()

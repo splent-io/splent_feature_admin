@@ -1,3 +1,4 @@
+import pytest
 from unittest.mock import MagicMock, patch
 from splent_io.splent_feature_admin.services import AdminService
 
@@ -65,3 +66,61 @@ def test_get_editable_columns_excludes_pk(mock_inspect):
 
     assert len(result) == 1
     assert result[0]["name"] == "email"
+
+
+# explain_error reads the driver's own text, so what it understands is pinned
+# per dialect a product may run on. Nothing here touches a database.
+
+
+class _Refused(Exception):
+    def __init__(self, text):
+        super().__init__(text)
+        self.orig = Exception(text)
+
+
+_USER_COLUMNS = [{"name": n} for n in ("id", "email", "password", "role")]
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        # MySQL / MariaDB
+        (
+            "(1062, \"Duplicate entry 'a@b.com' for key 'user.email'\")",
+            ("duplicate", "email"),
+        ),
+        (
+            "(1062, \"Duplicate entry 'email' for key 'user.role'\")",
+            ("duplicate", "role"),
+        ),
+        ("(1048, \"Column 'password' cannot be null\")", ("missing", "password")),
+        # SQLite
+        ("UNIQUE constraint failed: user.email", ("duplicate", "email")),
+        ("NOT NULL constraint failed: user.password", ("missing", "password")),
+        # PostgreSQL
+        (
+            'null value in column "password" of relation "user" violates not-null constraint',
+            ("missing", "password"),
+        ),
+        (
+            'duplicate key value violates unique constraint "user_email_key"',
+            ("duplicate", None),
+        ),
+        # Anything else
+        ("Data too long for column 'email' at row 1", (None, "email")),
+        ("Lock wait timeout exceeded", (None, None)),
+    ],
+)
+def test_explain_error_reads_the_driver_text(text, expected):
+    with patch.object(AdminService, "get_columns", return_value=_USER_COLUMNS):
+        assert AdminService.explain_error(_Refused(text), MagicMock()) == expected
+
+
+def test_secret_columns_are_flagged():
+    from splent_io.splent_feature_admin.services import _is_secret
+
+    assert _is_secret("password")
+    assert _is_secret("Password")
+    assert _is_secret("token_hash")
+    assert not _is_secret("passwords_reset_at")
+    assert not _is_secret("hash_algorithm")

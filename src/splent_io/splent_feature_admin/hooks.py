@@ -65,5 +65,8 @@ def admin_bar():
     )
 
 
-register_template_hook("layout.authenticated_sidebar", admin_sidebar_link)
+# Ahead of everything else in the sidebar (the default order is 100), so the
+# way into the panel is the first thing under the menu heading rather than
+# whatever the feature load order left last.
+register_template_hook("layout.authenticated_sidebar", admin_sidebar_link, order=10)
 register_template_hook("layout.body_start", admin_bar)

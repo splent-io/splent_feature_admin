@@ -180,3 +180,59 @@ msgstr "Crea el primero."
 
 msgid "Manage accounts"
 msgstr "Gestionar cuentas"
+
+msgid "Access denied"
+msgstr "Acceso denegado"
+
+msgid "Your account cannot open this screen."
+msgstr "Tu cuenta no puede abrir esta pantalla."
+
+msgid "Page not found"
+msgstr "Página no encontrada"
+
+msgid "There is nothing at this address."
+msgstr "No hay nada en esta dirección."
+
+msgid "Back to the dashboard"
+msgstr "Volver al escritorio"
+
+msgid "Back to the site"
+msgstr "Volver al sitio"
+
+msgid "Welcome. The sections you can work on are listed in the sidebar."
+msgstr "Te damos la bienvenida. Las secciones en las que puedes trabajar están en la barra lateral."
+
+msgid "Pick one to get started."
+msgstr "Elige una para empezar."
+
+#, python-format
+msgid "There is already a record with that value in '%(column)s'."
+msgstr "Ya existe un registro con ese valor en '%(column)s'."
+
+#, python-format
+msgid "The field '%(column)s' cannot be empty."
+msgstr "El campo '%(column)s' no puede estar vacío."
+
+#, python-format
+msgid "The database rejected the value of '%(column)s'."
+msgstr "La base de datos ha rechazado el valor de '%(column)s'."
+
+msgid ""
+"The database rejected these values. Check that required fields are filled "
+"in and that unique values are not already taken."
+msgstr ""
+"La base de datos ha rechazado estos valores. Comprueba que los campos "
+"obligatorios están rellenos y que los valores únicos no están ya en uso."
+
+msgid "You cannot deactivate your own account."
+msgstr "No puedes desactivar tu propia cuenta."
+
+msgid "You cannot delete your own account."
+msgstr "No puedes eliminar tu propia cuenta."
+
+msgid ""
+"The database refused to delete this record. Other records may still depend "
+"on it."
+msgstr ""
+"La base de datos no ha permitido eliminar este registro. Puede que otros "
+"registros dependan de él."

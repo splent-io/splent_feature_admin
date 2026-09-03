@@ -6,7 +6,9 @@
 
 <div class="d-flex flex-column align-items-start gap-2 mb-4">
     <h1 class="h2 mb-0"><b>{{ _('Admin Dashboard') }}</b></h1>
+    {% if is_admin %}
     <span class="badge bg-secondary fs-6">{{ ngettext('%(num)d model', '%(num)d models', models|length) }}</span>
+    {% endif %}
 </div>
 
 {% with messages = get_flashed_messages(with_categories=true) %}
@@ -20,7 +22,15 @@
     {% endif %}
 {% endwith %}
 
-{% if models %}
+{% if not is_admin %}
+{# Staff land here from the top bar and the sidebar. The cards below open the
+   generic CRUD, which is not theirs, so what they get is a pointer to the
+   sections their own features put in the sidebar. #}
+<div class="admin-welcome">
+    <p class="lead mb-1">{{ _('Welcome. The sections you can work on are listed in the sidebar.') }}</p>
+    <p class="text-muted mb-0">{{ _('Pick one to get started.') }}</p>
+</div>
+{% elif models %}
 <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
     {% for model in models %}
     <div class="col">

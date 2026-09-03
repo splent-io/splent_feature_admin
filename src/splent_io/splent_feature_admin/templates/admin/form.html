@@ -50,6 +50,16 @@
             </label>
 
             {% set col_type = col.type.upper().split('(')[0] %}
+            {# What the field shows. A form posted back after a refusal shows
+               what was typed (values, as strings); otherwise the stored value,
+               or nothing on a fresh form. #}
+            {% if values %}
+                {% set current = values.get(col.name) %}
+            {% elif record %}
+                {% set current = record.__dict__.get(col.name) %}
+            {% else %}
+                {% set current = none %}
+            {% endif %}
             {% if col_type in ('TEXT', 'LONGTEXT', 'MEDIUMTEXT') %}
                 <textarea
                     id="{{ col.name }}"
@@ -57,7 +67,7 @@
                     class="form-control"
                     rows="4"
                     {{ 'required' if col.required }}
-                >{{ record[col.name] if record and record.__dict__.get(col.name) is not none else '' }}</textarea>
+                >{{ current if current is not none else '' }}</textarea>
             {% elif col_type == 'BOOLEAN' or col_type == 'TINYINT' %}
                 <div class="form-check form-switch mt-2">
                     <input
@@ -66,7 +76,7 @@
                         name="{{ col.name }}"
                         value="1"
                         class="form-check-input"
-                        {{ 'checked' if (record and record.__dict__.get(col.name)) or (not record and col.default_value) }}
+                        {{ 'checked' if (current if (values or record) else col.default_value) }}
                     >
                 </div>
             {% else %}
@@ -76,15 +86,14 @@
                     {% set input_type = 'datetime-local' %}
                 {% elif col_type == 'DATE' %}
                     {% set input_type = 'date' %}
-                {% elif col.name == 'password' %}
+                {% elif col.secret %}
                     {% set input_type = 'password' %}
                 {% else %}
                     {% set input_type = 'text' %}
                 {% endif %}
-                {% set current = record.__dict__.get(col.name) if record else none %}
-                {% if current is not none and input_type == 'datetime-local' %}
+                {% if current is not none and current is not string and input_type == 'datetime-local' %}
                     {% set current = current.strftime('%Y-%m-%dT%H:%M') %}
-                {% elif current is not none and input_type == 'date' %}
+                {% elif current is not none and current is not string and input_type == 'date' %}
                     {% set current = current.strftime('%Y-%m-%d') %}
                 {% endif %}
                 <input

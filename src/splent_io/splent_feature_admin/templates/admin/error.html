@@ -1,0 +1,19 @@
+{% extends "base_template.html" %}
+
+{% block title %}{{ title }} - {{ _('Admin') }}{% endblock %}
+
+{% block content %}
+
+{# Rendered by the blueprint's error handler, inside the panel shell, so the
+   sidebar stays with everything the account can still do. #}
+<div class="admin-error text-center py-4">
+    <p class="display-4 fw-bold mb-2" aria-hidden="true">{{ code }}</p>
+    <h1 class="h3 mb-3">{{ title }}</h1>
+    <p class="text-muted mb-4">{{ text }}</p>
+    {% if dashboard_url %}
+    <a href="{{ dashboard_url }}" class="btn btn-primary">{{ _('Back to the dashboard') }}</a>
+    {% endif %}
+    <a href="/" class="btn btn-outline-secondary{{ ' ms-2' if dashboard_url }}">{{ _('Back to the site') }}</a>
+</div>
+
+{% endblock %}

@@ -154,3 +154,203 @@ def test_a_datetime_typed_by_the_browser_is_stored(logged_in_client, test_app):
             and user.created_at.month == 9
             and user.created_at.day == 1
         )
+
+
+# The panel is where staff work too: their features hang screens off the
+# sidebar, and the top bar and the sidebar both send them to /admin. What
+# they must not get there is a wall of doors into the generic CRUD, nor
+# Werkzeug's English 403 when they try one.
+
+
+def test_staff_lands_on_the_dashboard(staff_client):
+    response = staff_client.get("/admin")
+    assert response.status_code == 200
+    assert b"admin-welcome" in response.data
+    assert b'href="/admin/User"' not in response.data
+    assert b'href="/admin/User/create"' not in response.data
+
+
+def test_admin_gets_no_welcome_text_but_the_cards(logged_in_client):
+    response = logged_in_client.get("/admin")
+    assert b"admin-welcome" not in response.data
+
+
+def test_staff_gets_a_panel_403_from_the_generic_crud(staff_client):
+    response = staff_client.get("/admin/User")
+    assert response.status_code == 403
+    assert b"<title>403 Forbidden</title>" not in response.data
+    assert b"admin-error" in response.data
+    # Staff may use the dashboard, so the way back is offered.
+    assert b'href="/admin"' in response.data
+
+
+def test_a_reader_gets_a_panel_403_at_the_door(plain_client):
+    response = plain_client.get("/admin")
+    assert response.status_code == 403
+    assert b"admin-error" in response.data
+    # Rendered inside the panel and in the reader's language, not Werkzeug's
+    # bare English page. The shell's own links are not this test's business.
+    assert b"Forbidden</h1>" not in response.data
+
+
+def test_a_missing_address_under_admin_renders_in_the_panel(logged_in_client):
+    # The asset route is the one place the blueprint itself answers 404.
+    response = logged_in_client.get("/admin/js/does-not-exist.js")
+    assert response.status_code == 404
+    assert b"<title>404 Not Found</title>" not in response.data
+    assert b"admin-error" in response.data
+
+
+# The database refusing a row (a duplicate unique value, a blank required
+# column) is an ordinary correction, not a crash: the form comes back with
+# what was typed and a message that names the column.
+
+
+def _alert(response) -> str:
+    """The danger alert as a reader sees it.
+
+    Unescaped, because Jinja writes the quotes around a column name as
+    &#39; and the message under test names the column in quotes.
+    """
+    import html as html_module
+
+    html = response.data.decode()
+    start = html.index("alert-danger")
+    return html_module.unescape(html[start : start + 400])
+
+
+def test_a_duplicate_unique_value_comes_back_to_the_form(logged_in_client):
+    response = logged_in_client.post(
+        "/admin/User/create",
+        data={
+            "email": "admin@admin.com",
+            "password": "s3cret",
+            "created_at": "",
+            "active": "1",
+        },
+    )
+    assert response.status_code == 200
+    assert "'email'" in _alert(response)
+    assert b'value="admin@admin.com"' in response.data
+    # The secret is the one thing not echoed back.
+    assert b"s3cret" not in response.data
+
+
+def test_an_empty_required_field_comes_back_to_the_form(logged_in_client, test_app):
+    response = logged_in_client.post(
+        "/admin/User/create",
+        data={
+            "email": "half@example.com",
+            "password": "",
+            "created_at": "",
+            "active": "1",
+        },
+    )
+    assert response.status_code == 200
+    assert "'password'" in _alert(response)
+    assert b'value="half@example.com"' in response.data
+    with test_app.app_context():
+        assert _users().query.filter_by(email="half@example.com").first() is None
+
+
+def test_a_duplicate_on_update_comes_back_to_the_form(logged_in_client, test_app):
+    with test_app.app_context():
+        from splent_framework.db import db
+
+        user = _users()(email="other@example.com", password="x", active=True)
+        db.session.add(user)
+        db.session.commit()
+        user_id = user.id
+    response = logged_in_client.post(
+        f"/admin/User/{user_id}",
+        data={"email": "admin@admin.com", "created_at": "", "active": "1"},
+    )
+    assert response.status_code == 200
+    assert "'email'" in _alert(response)
+    with test_app.app_context():
+        user = test_app.extensions["sqlalchemy"].session.get(_users(), user_id)
+        assert user.email == "other@example.com"
+        assert user.active is True
+
+
+# A credential is never shown, whatever the screen.
+
+
+def test_the_password_hash_is_never_shown(logged_in_client, test_app):
+    with test_app.app_context():
+        from splent_framework.db import db
+
+        user = _users()(email="other@example.com", password="x", active=True)
+        db.session.add(user)
+        db.session.commit()
+        user_id, stored = user.id, user.password
+    assert stored and stored != "x"
+
+    listing = logged_in_client.get("/admin/User")
+    assert listing.status_code == 200
+    assert stored.encode() not in listing.data
+    head = listing.data.decode()
+    assert "password" not in head[head.index("<thead") : head.index("</thead>")]
+
+    editing = logged_in_client.get(f"/admin/User/{user_id}")
+    assert editing.status_code == 200
+    assert stored.encode() not in editing.data
+    assert b'name="password"' not in editing.data
+
+    deleting = logged_in_client.get(f"/admin/User/{user_id}/delete")
+    assert deleting.status_code == 200
+    assert stored.encode() not in deleting.data
+
+
+# The account doing the editing cannot lock itself out from here.
+
+
+def test_an_admin_cannot_deactivate_their_own_account(
+    logged_in_client, test_app, admin_user
+):
+    response = logged_in_client.post(
+        f"/admin/User/{admin_user.id}",
+        data={"email": "admin@admin.com", "created_at": ""},
+    )
+    assert response.status_code == 200
+    assert b"alert-danger" in response.data
+    with test_app.app_context():
+        user = test_app.extensions["sqlalchemy"].session.get(_users(), admin_user.id)
+        assert user.active is True
+
+
+def test_an_admin_can_still_edit_their_own_account(
+    logged_in_client, test_app, admin_user
+):
+    response = logged_in_client.post(
+        f"/admin/User/{admin_user.id}",
+        data={"email": "renamed@admin.com", "created_at": "", "active": "1"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 302
+    with test_app.app_context():
+        user = test_app.extensions["sqlalchemy"].session.get(_users(), admin_user.id)
+        assert user.email == "renamed@admin.com"
+
+
+def test_an_admin_cannot_delete_their_own_account(
+    logged_in_client, test_app, admin_user
+):
+    response = logged_in_client.post(
+        f"/admin/User/{admin_user.id}/delete", follow_redirects=False
+    )
+    assert response.status_code == 302
+    with test_app.app_context():
+        assert (
+            test_app.extensions["sqlalchemy"].session.get(_users(), admin_user.id)
+            is not None
+        )
+
+
+# The way into the panel comes first in the sidebar, whatever order the
+# features were loaded in.
+
+
+def test_the_admin_link_leads_the_sidebar(logged_in_client):
+    html = logged_in_client.get("/admin").data.decode()
+    assert html.index('href="/admin"') < html.index('href="/logout"')
