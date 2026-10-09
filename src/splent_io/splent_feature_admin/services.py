@@ -23,11 +23,30 @@ _PROTECTED_COLUMNS = {
     "MediaItem": {"access", "owner_feature", "owner_ref", "filename", "url"},
 }
 
+# Who may use what. The generic CRUD reaches every model in the product, so it
+# is the most privileged screen there is. The dashboard lands everyone whose
+# work happens in the panel; staff get a pointer to the sections their own
+# features hang off the sidebar, and the generic CRUD stays behind
+# ADMIN_ROLES. The sidebar link, the top bar and other features (through
+# AdminService.can_open_panel) all read these, so nobody is shown a door
+# that answers 403.
+ADMIN_ROLES = ("admin",)
+PANEL_ROLES = ("admin", "staff")
+
 # What a database says when it refuses a row, in the dialects a product may
 # run on. The reason only survives in the driver's own text once SQLAlchemy
 # has wrapped it, so it is read from there, best effort.
 _DUPLICATE_MARKERS = ("duplicate", "unique")
 _MISSING_MARKERS = ("cannot be null", "not null", "null value")
+
+# The table whose rows still point at a row the database refused to delete.
+# MySQL and MariaDB name it inside "constraint fails (...)", PostgreSQL after
+# "on table" or "referenced from table". SQLite names nothing.
+_REFERENCING_TABLE = (
+    re.compile(r"foreign key constraint fails \(`?(?:[^`.]+`?\.`?)?([^`,\s]+)`?"),
+    re.compile(r'referenced from table "([^"]+)"'),
+    re.compile(r'foreign key constraint "[^"]+" on table "([^"]+)"'),
+)
 
 
 def _model_name(model: type) -> str:
@@ -104,6 +123,22 @@ def _commit():
 
 class AdminService:
     """Service for auto-generated CRUD operations on all registered models."""
+
+    # ── Access ───────────────────────────────────────────────────────────
+
+    @staticmethod
+    def can_open_panel(account) -> bool:
+        """Whether ``account`` may open the dashboard.
+
+        Other features ask this (through the service locator) before they
+        point anyone at the panel, so the answer lives with the gate. It is
+        the dashboard's role_required: signed in, active and a panel role.
+        """
+        return bool(
+            getattr(account, "is_authenticated", False)
+            and getattr(account, "active", False)
+            and getattr(account, "role", None) in PANEL_ROLES
+        )
 
     # ── Model discovery ──────────────────────────────────────────────────
 
@@ -213,6 +248,17 @@ class AdminService:
         return reason, column
 
     @staticmethod
+    def referencing_table(error: Exception) -> str | None:
+        """The table whose rows keep a refused delete from happening, when
+        the driver's message names it. None otherwise."""
+        text = str(getattr(error, "orig", None) or error)
+        for pattern in _REFERENCING_TABLE:
+            match = pattern.search(text)
+            if match:
+                return match.group(1)
+        return None
+
+    @staticmethod
     def deactivates(model: type, form_data: dict) -> bool:
         """Whether writing ``form_data`` would switch the record's ``active``
         column off. The framework's gates read that column on every request,
@@ -222,6 +268,16 @@ class AdminService:
             if col["name"] == "active" and _is_boolean(col["type"]):
                 return not _coerce_value(form_data.get("active", ""), col["type"])
         return False
+
+    @staticmethod
+    def can_deactivate(model: type) -> bool:
+        """Whether the model's records can be switched off rather than
+        deleted (an editable boolean ``active`` column, as accounts have).
+        A refused delete then points at that way out."""
+        return any(
+            col["name"] == "active" and _is_boolean(col["type"])
+            for col in AdminService.get_editable_columns(model, for_update=True)
+        )
 
     # ── CRUD operations ──────────────────────────────────────────────────
 

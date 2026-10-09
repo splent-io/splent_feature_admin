@@ -5,10 +5,18 @@ from splent_framework.hooks.template_hooks import (
 from flask import request, url_for
 from flask_babel import gettext as _
 from flask_login import current_user
-from markupsafe import escape
+from markupsafe import Markup, escape
+
+from splent_io.splent_feature_admin.services import AdminService
 
 
 def admin_sidebar_link():
+    """The way into the panel, for the accounts the dashboard lets in.
+
+    A plain user saw it on their own account page and met a 403 behind it.
+    """
+    if not AdminService.can_open_panel(current_user):
+        return ""
     active = (
         "active" if request.endpoint and request.endpoint.startswith("admin.") else ""
     )
@@ -53,9 +61,16 @@ def admin_bar():
     # Content features add links about the page being read (edit it, create
     # a sibling) without this feature knowing any of them by name.
     context = "".join(hook() for hook in get_template_hooks("admin.bar.context"))
+    # The dashboard only for those it lets in. Everyone signed in keeps the
+    # rest of the bar: their own account and the way out.
+    dashboard = (
+        f'<a class="sp-adminbar__brand" href="{url_for("admin.dashboard")}">&#9881; {escape(_("Dashboard"))}</a>'
+        if AdminService.can_open_panel(current_user)
+        else ""
+    )
     return (
         _ADMIN_BAR_CSS + '<div id="sp-adminbar">'
-        f'<a class="sp-adminbar__brand" href="{url_for("admin.dashboard")}">&#9881; {escape(_("Dashboard"))}</a>'
+        f"{dashboard}"
         f'<a href="/">{escape(_("View site"))}</a>'
         f"{context}"
         '<span class="sp-adminbar__spacer"></span>'
@@ -63,6 +78,27 @@ def admin_bar():
         f'<a href="{url_for("auth.logout")}">{escape(_("Log out"))}</a>'
         "</div>"
     )
+
+
+# ── The panel's own stylesheet ─────────────────────────────────────────────
+#
+# The panel shell is the product's base template, which has no say over how
+# this feature's screens behave. This fixes what every panel needs on any
+# product: a wide table scrolls inside its card instead of being cut off,
+# shows that it scrolls, and keeps its actions column in view; and a long
+# address in the top bar shortens on a phone instead of pushing the bar off
+# the screen. Order 50 leaves skins (200) the last word.
+#
+# It goes in the head through layout.head.css, the slot only the panel shell
+# renders, so the public site does not load it.
+
+
+def panel_assets():
+    href = url_for("admin.assets", subfolder="css", filename="panel.css")
+    return Markup(f'<link rel="stylesheet" href="{href}">')
+
+
+register_template_hook("layout.head.css", panel_assets, order=50)
 
 
 # Ahead of everything else in the sidebar (the default order is 100), so the

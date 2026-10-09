@@ -124,3 +124,53 @@ def test_secret_columns_are_flagged():
     assert _is_secret("token_hash")
     assert not _is_secret("passwords_reset_at")
     assert not _is_secret("hash_algorithm")
+
+
+# ── Who the panel is for ─────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "role, expected",
+    [("admin", True), ("staff", True), ("user", False), (None, False)],
+)
+def test_can_open_panel_follows_the_dashboard_gate(role, expected):
+    account = MagicMock(role=role)
+    assert AdminService.can_open_panel(account) is expected
+
+
+def test_a_deactivated_admin_cannot_open_the_panel():
+    """role_required refuses an inactive account, so the link must not show."""
+    account = MagicMock(role="admin", active=False, is_authenticated=True)
+    assert AdminService.can_open_panel(account) is False
+
+
+def test_an_anonymous_visitor_cannot_open_the_panel():
+    class Anonymous:
+        pass
+
+    assert AdminService.can_open_panel(Anonymous()) is False
+
+
+# ── A delete the database refuses ────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        (
+            "(1451, 'Cannot delete or update a parent row: a foreign key "
+            "constraint fails (`app_db`.`api_token`, CONSTRAINT `api_token_ibfk_1` "
+            "FOREIGN KEY (`user_id`) REFERENCES `user` (`id`))')",
+            "api_token",
+        ),
+        (
+            'update or delete on table "user" violates foreign key constraint '
+            '"spl_owner_id_fkey" on table "spl"',
+            "spl",
+        ),
+        ("FOREIGN KEY constraint failed", None),
+        ("Lock wait timeout exceeded", None),
+    ],
+)
+def test_referencing_table_reads_the_driver_text(text, expected):
+    assert AdminService.referencing_table(_Refused(text)) == expected

@@ -236,3 +236,14 @@ msgid ""
 msgstr ""
 "La base de datos no ha permitido eliminar este registro. Puede que otros "
 "registros dependan de él."
+
+#, python-format
+msgid "This record was not deleted because records in %(table)s still point to it. Remove or change those first."
+msgstr "Este registro no se ha eliminado porque aún hay registros en %(table)s que apuntan a él. Elimínalos o cámbialos antes."
+
+#, python-format
+msgid "This record was not deleted because records in %(table)s still belong to it. Deactivate it instead, or remove those records first."
+msgstr "Este registro no se ha eliminado porque aún hay registros en %(table)s que le pertenecen. Desactívalo en su lugar, o elimina antes esos registros."
+
+msgid "The database refused to delete this record because other records still belong to it. Deactivate it instead, or remove those records first."
+msgstr "La base de datos no ha permitido eliminar este registro porque aún hay otros registros que le pertenecen. Desactívalo en su lugar, o elimina antes esos registros."

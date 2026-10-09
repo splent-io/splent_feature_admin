@@ -6,18 +6,11 @@ from sqlalchemy.exc import SQLAlchemyError
 from splent_framework.decorators.decorators import role_required
 
 from splent_io.splent_feature_admin import admin_bp
-from splent_io.splent_feature_admin.services import AdminService
-
-# The generic CRUD reaches every model in the product, so it is the most
-# privileged screen there is. The auth migration backfills pre-existing
-# accounts to admin, so products that upgrade keep the access they had.
-ADMIN_ROLES = ("admin",)
-
-# Everyone whose work happens in the panel. The top bar and the sidebar both
-# send them to the dashboard, so it lands anyone with panel access; staff get
-# a pointer to the sections their own features hang off the sidebar, and the
-# generic CRUD below stays behind ADMIN_ROLES.
-PANEL_ROLES = ("admin", "staff")
+from splent_io.splent_feature_admin.services import (
+    ADMIN_ROLES,
+    PANEL_ROLES,
+    AdminService,
+)
 
 
 def _has_role(*roles) -> bool:
@@ -258,14 +251,39 @@ def delete(model_name, id):
     if request.method == "POST":
         try:
             AdminService.delete_record(record)
-        except SQLAlchemyError:
-            flash(
-                _(
+        except SQLAlchemyError as error:
+            # Features clear what they keep for a record they own as it goes
+            # (auth's user-deleting signal, for accounts). What is left is
+            # named when the database says which rows are in the way.
+            # A record that can be switched off (an account) is pointed at
+            # that, which keeps the rows that depend on it readable.
+            table = AdminService.referencing_table(error)
+            if table and AdminService.can_deactivate(model):
+                message = _(
+                    "This record was not deleted because records in "
+                    "%(table)s still belong to it. Deactivate it instead, or "
+                    "remove those records first.",
+                    table=table,
+                )
+            elif table:
+                message = _(
+                    "This record was not deleted because records in "
+                    "%(table)s still point to it. Remove or change those "
+                    "first.",
+                    table=table,
+                )
+            elif AdminService.can_deactivate(model):
+                message = _(
+                    "The database refused to delete this record because other "
+                    "records still belong to it. Deactivate it instead, or "
+                    "remove those records first."
+                )
+            else:
+                message = _(
                     "The database refused to delete this record. Other records "
                     "may still depend on it."
-                ),
-                "danger",
-            )
+                )
+            flash(message, "danger")
         else:
             flash(_("%(name)s deleted successfully.", name=model_name), "success")
         return redirect(url_for("admin.model_list", model_name=model_name))

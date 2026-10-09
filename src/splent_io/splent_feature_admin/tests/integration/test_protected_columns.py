@@ -49,7 +49,10 @@ def test_update_cannot_repoint_a_restricted_media_item(test_app):
     # The deny list keys on model names, so this feature does not import
     # media and a product may perfectly well install one without the other.
     # The test skips rather than inventing a dependency the code does not
-    # have.
+    # have. Importable is not enough: in a product without media the module
+    # may still be on the path, but its table was never created.
+    if "media" not in test_app.blueprints:
+        pytest.skip("media is not installed in this product")
     models = pytest.importorskip("splent_io.splent_feature_media.models")
     MediaItem = models.MediaItem
 

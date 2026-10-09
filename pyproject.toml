@@ -35,10 +35,10 @@ archetype = "light"
 
 [tool.splent.contract.provides]
 routes     = ["/admin", "/admin/<model_name>", "/admin/<model_name>/<int:id>", "/admin/<model_name>/<int:id>/delete", "/admin/<model_name>/create"]
-blueprints = []
+blueprints = ["admin_bp"]
 models     = []
 commands   = []
-hooks      = ["layout.authenticated_sidebar", "layout.body_start"]
+hooks      = ["layout.authenticated_sidebar", "layout.body_start", "layout.head.css"]
 services   = ["AdminService"]
 signals    = []
 translations = ["es"]
@@ -53,5 +53,5 @@ signals  = []
 services  = ["AdminService"]
 templates = ["admin/dashboard.html", "admin/delete.html", "admin/error.html", "admin/form.html", "admin/list.html"]
 models    = []
-hooks     = ["layout.authenticated_sidebar", "layout.body_start"]
-routes    = false
+hooks     = ["layout.authenticated_sidebar", "layout.body_start", "layout.head.css"]
+routes    = true
