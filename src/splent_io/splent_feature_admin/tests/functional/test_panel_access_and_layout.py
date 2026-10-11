@@ -135,6 +135,7 @@ def _still_there(test_app, user_id):
         return db.session.get(User, user_id) is not None
 
 
+@pytest.mark.usefixtures("in_english")
 def test_the_generic_delete_of_an_account_others_point_at_is_refused_with_a_way_out(
     logged_in_client, test_app, ledger_row
 ):
