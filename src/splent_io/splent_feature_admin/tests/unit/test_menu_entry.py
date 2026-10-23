@@ -65,6 +65,14 @@ def test_the_roles_the_panel_lets_in_see_it(app, role):
     assert [entry["key"] for entry in _entries(app, account=account)] == ["admin"]
 
 
+def test_the_entry_does_not_repeat_the_section_heading(app):
+    account = _Account(id=1, role="admin", active=True)
+
+    (entry,) = _entries(app, account=account)
+
+    assert entry["label"] == "Dashboard"
+
+
 @pytest.mark.parametrize(
     "account",
     [

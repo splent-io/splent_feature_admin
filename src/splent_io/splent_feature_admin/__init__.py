@@ -18,16 +18,19 @@ def _register_menu():
     dashboard (services.PANEL_ROLES), so it shows to exactly the accounts
     the panel lets in. It is current on every screen of the blueprint, and
     a more precise entry of another feature (auth's Users) wins on its own.
-    The layout.authenticated_sidebar hook in hooks.py draws the same entry
-    for the shells that still render slots; it stays for one minor, and a
-    shell draws one or the other, never both.
+    It reads Dashboard, as the admin bar's link does: under the section's
+    Administration heading, Admin would say the same thing twice, word for
+    word in Spanish. The layout.authenticated_sidebar hook in hooks.py
+    draws the panel's link, with its old label, for the shells that still
+    render slots; it stays for one minor, and a shell draws one or the
+    other, never both.
     """
     from flask_babel import lazy_gettext as _l
     from splent_framework.nav.menu_registry import register_menu_item
 
     register_menu_item(
         "admin",
-        _l("Admin"),
+        _l("Dashboard"),
         endpoint="admin.dashboard",
         icon="grid",
         section="admin",
