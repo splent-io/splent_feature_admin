@@ -8,6 +8,32 @@ admin_bp = create_blueprint(__name__)
 
 def init_feature(app):
     register_service(app, "AdminService", AdminService)
+    _register_menu()
+
+
+def _register_menu():
+    """The way into the panel, first in the Administration section.
+
+    No roles here: the entry takes the ones role_required gives the
+    dashboard (services.PANEL_ROLES), so it shows to exactly the accounts
+    the panel lets in. It is current on every screen of the blueprint, and
+    a more precise entry of another feature (auth's Users) wins on its own.
+    The layout.authenticated_sidebar hook in hooks.py draws the same entry
+    for the shells that still render slots; it stays for one minor, and a
+    shell draws one or the other, never both.
+    """
+    from flask_babel import lazy_gettext as _l
+    from splent_framework.nav.menu_registry import register_menu_item
+
+    register_menu_item(
+        "admin",
+        _l("Admin"),
+        endpoint="admin.dashboard",
+        icon="grid",
+        section="admin",
+        order=10,
+        match="admin.",
+    )
 
 
 def inject_context_vars(app):

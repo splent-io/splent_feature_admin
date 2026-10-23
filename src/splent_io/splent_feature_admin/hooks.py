@@ -103,6 +103,8 @@ register_template_hook("layout.head.css", panel_assets, order=50)
 
 # Ahead of everything else in the sidebar (the default order is 100), so the
 # way into the panel is the first thing under the menu heading rather than
-# whatever the feature load order left last.
+# whatever the feature load order left last. The same entry is in the menu
+# registry (see _register_menu in __init__.py); this hook stays for one
+# minor, for the shells that still render the slot instead of the registry.
 register_template_hook("layout.authenticated_sidebar", admin_sidebar_link, order=10)
 register_template_hook("layout.body_start", admin_bar)
