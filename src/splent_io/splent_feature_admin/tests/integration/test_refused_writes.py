@@ -68,8 +68,18 @@ def test_secret_columns_are_never_listed_or_shown(test_app):
         }
 
 
-def test_deactivates_reads_the_switch_as_a_browser_sends_it(test_app):
+def test_deactivates_reads_the_switch_as_a_browser_sends_it(
+    test_app, switch_with_a_date
+):
     with test_app.app_context():
+        if switch_with_a_date:
+            assert AdminService.deactivates(User, {"email": "a@b.com"}) is False
+            assert AdminService.deactivates(User, {"disabled_at": ""}) is False
+            assert (
+                AdminService.deactivates(User, {"disabled_at": "2026-10-23T10:00"})
+                is True
+            )
+            return
         assert AdminService.deactivates(User, {"email": "a@b.com"}) is True
         assert AdminService.deactivates(User, {"active": ""}) is True
         assert AdminService.deactivates(User, {"active": "1"}) is False

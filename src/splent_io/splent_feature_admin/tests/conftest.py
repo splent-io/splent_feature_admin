@@ -95,3 +95,24 @@ def in_english(test_app, test_client, monkeypatch):
     with test_client.session_transaction() as session:
         session["locale"] = "en"
     return test_client
+
+
+# ── Switching an account off, whichever auth is installed ────────────────────
+#
+# Up to auth 1.21 an account is switched off with its boolean active column,
+# a checkbox the browser leaves out of the post when unticked. From auth 1.22
+# active is computed from two columns, and the generic CRUD switches an
+# account off with a date in disabled_at. These give the form data for either.
+
+
+@pytest.fixture
+def switch_with_a_date() -> bool:
+    from splent_io.splent_feature_auth.models import User
+
+    return "disabled_at" in User.__table__.c
+
+
+@pytest.fixture
+def switched_off(switch_with_a_date) -> dict:
+    """What the account form posts to switch the account off."""
+    return {"disabled_at": "2026-10-23T10:00"} if switch_with_a_date else {}

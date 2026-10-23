@@ -19,7 +19,10 @@ _MAX_LIST_COLUMNS = 7
 # set-role"), and media's access/owner_feature/owner_ref/filename/url pick
 # which resolver judges a protected file and which bytes get sent.
 _PROTECTED_COLUMNS = {
-    "User": {"role"},
+    # email_canonical is computed from email and session_version is raised
+    # by the account's own changes (auth 1.22 and later); neither is a
+    # value a person types.
+    "User": {"role", "email_canonical", "session_version"},
     "MediaItem": {"access", "owner_feature", "owner_ref", "filename", "url"},
 }
 
@@ -70,6 +73,11 @@ def _is_secret(name: str) -> bool:
 def _is_boolean(col_type: str) -> bool:
     t = col_type.upper()
     return "BOOL" in t or t.startswith("TINYINT")
+
+
+def _is_timestamp(col_type: str) -> bool:
+    t = col_type.upper()
+    return t.startswith("DATETIME") or t.startswith("TIMESTAMP")
 
 
 def _scalar_default(col):
@@ -259,25 +267,42 @@ class AdminService:
         return None
 
     @staticmethod
-    def deactivates(model: type, form_data: dict) -> bool:
-        """Whether writing ``form_data`` would switch the record's ``active``
-        column off. The framework's gates read that column on every request,
-        so the route refuses it for the account doing the editing. An absent
-        checkbox counts as off, exactly as update_record treats it."""
+    def _switch(model: type) -> dict | None:
+        """The column that switches the model's records off, or None.
+
+        An editable boolean ``active`` (on while ticked), or an editable
+        timestamp ``disabled_at`` (off while it holds a date), which is what
+        accounts have from auth 1.22, where active became two facts: the
+        address confirmed and the account switched on.
+        """
         for col in AdminService.get_editable_columns(model, for_update=True):
             if col["name"] == "active" and _is_boolean(col["type"]):
-                return not _coerce_value(form_data.get("active", ""), col["type"])
-        return False
+                return col
+            if col["name"] == "disabled_at" and _is_timestamp(col["type"]):
+                return col
+        return None
+
+    @staticmethod
+    def deactivates(model: type, form_data: dict) -> bool:
+        """Whether writing ``form_data`` would switch the record off. The
+        framework's gates read that on every request, so the route refuses
+        it for the account doing the editing. An absent checkbox counts as
+        off, exactly as update_record treats it, and a date in disabled_at
+        is off."""
+        col = AdminService._switch(model)
+        if col is None:
+            return False
+        if col["name"] == "active":
+            return not _coerce_value(form_data.get("active", ""), col["type"])
+        return bool(str(form_data.get("disabled_at") or "").strip())
 
     @staticmethod
     def can_deactivate(model: type) -> bool:
         """Whether the model's records can be switched off rather than
-        deleted (an editable boolean ``active`` column, as accounts have).
-        A refused delete then points at that way out."""
-        return any(
-            col["name"] == "active" and _is_boolean(col["type"])
-            for col in AdminService.get_editable_columns(model, for_update=True)
-        )
+        deleted (an editable boolean ``active`` column, or a ``disabled_at``
+        timestamp, as accounts have). A refused delete then points at that
+        way out."""
+        return AdminService._switch(model) is not None
 
     # ── CRUD operations ──────────────────────────────────────────────────
 

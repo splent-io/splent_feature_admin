@@ -116,7 +116,7 @@ def test_create_form_does_not_demand_a_timestamp(logged_in_client):
 
 
 def test_unticking_the_switch_deactivates_the_account(
-    logged_in_client, test_app, admin_user
+    logged_in_client, test_app, admin_user, switched_off
 ):
     with test_app.app_context():
         user = _users()(email="other@example.com", password="x", active=True)
@@ -127,7 +127,7 @@ def test_unticking_the_switch_deactivates_the_account(
         user_id = user.id
     response = logged_in_client.post(
         f"/admin/User/{user_id}",
-        data={"email": "other@example.com", "created_at": ""},
+        data={"email": "other@example.com", "created_at": "", **switched_off},
         follow_redirects=False,
     )
     assert response.status_code == 302
@@ -306,11 +306,11 @@ def test_the_password_hash_is_never_shown(logged_in_client, test_app):
 
 
 def test_an_admin_cannot_deactivate_their_own_account(
-    logged_in_client, test_app, admin_user
+    logged_in_client, test_app, admin_user, switched_off
 ):
     response = logged_in_client.post(
         f"/admin/User/{admin_user.id}",
-        data={"email": "admin@admin.com", "created_at": ""},
+        data={"email": "admin@admin.com", "created_at": "", **switched_off},
     )
     assert response.status_code == 200
     assert b"alert-danger" in response.data
