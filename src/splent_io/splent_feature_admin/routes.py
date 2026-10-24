@@ -170,14 +170,20 @@ def create(model_name):
     values = None
     if request.method == "POST":
         typed = request.form.to_dict()
-        try:
-            AdminService.create_record(model, typed)
-        except SQLAlchemyError as error:
-            flash(_explain(error, model), "danger")
+        # An account's password follows auth's policy, as on its own screen.
+        problem = AdminService.password_problem(model, typed)
+        if problem:
+            flash(problem, "danger")
             values = _typed(typed, model)
         else:
-            flash(_("%(name)s created successfully.", name=model_name), "success")
-            return redirect(url_for("admin.model_list", model_name=model_name))
+            try:
+                AdminService.create_record(model, typed)
+            except SQLAlchemyError as error:
+                flash(_explain(error, model), "danger")
+                values = _typed(typed, model)
+            else:
+                flash(_("%(name)s created successfully.", name=model_name), "success")
+                return redirect(url_for("admin.model_list", model_name=model_name))
 
     return render_template(
         "admin/form.html",

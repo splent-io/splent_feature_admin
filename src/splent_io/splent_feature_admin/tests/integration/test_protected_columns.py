@@ -21,6 +21,21 @@ def test_role_is_not_editable(test_app):
         assert "role" not in names
 
 
+@pytest.mark.parametrize(
+    "column", ["account_origin", "email_verified_via", "has_usable_password"]
+)
+def test_what_the_account_records_of_itself_is_not_editable(test_app, column):
+    """Where it came from, what proved its address and whether its password
+    is one somebody knows (auth 1.23) are never typed in a form."""
+    with test_app.app_context():
+        for for_update in (False, True):
+            names = {
+                c["name"]
+                for c in AdminService.get_editable_columns(User, for_update=for_update)
+            }
+            assert column not in names
+
+
 def test_password_is_creatable_but_not_updatable(test_app):
     with test_app.app_context():
         create_names = {c["name"] for c in AdminService.get_editable_columns(User)}

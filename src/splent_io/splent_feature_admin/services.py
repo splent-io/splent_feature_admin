@@ -21,8 +21,18 @@ _MAX_LIST_COLUMNS = 7
 _PROTECTED_COLUMNS = {
     # email_canonical is computed from email and session_version is raised
     # by the account's own changes (auth 1.22 and later); neither is a
-    # value a person types.
-    "User": {"role", "email_canonical", "session_version"},
+    # value a person types. Nor, from auth 1.23, where the account came
+    # from, what proved its address, or whether its password is one
+    # somebody knows, which setting a password decides: an unticked box
+    # would otherwise lock the last provider of an account in place.
+    "User": {
+        "role",
+        "email_canonical",
+        "session_version",
+        "account_origin",
+        "email_verified_via",
+        "has_usable_password",
+    },
     "MediaItem": {"access", "owner_feature", "owner_ref", "filename", "url"},
 }
 
@@ -320,6 +330,29 @@ class AdminService:
     def count_records(model: type) -> int:
         """Return the total number of records for a model."""
         return model.query.count()
+
+    @staticmethod
+    def password_problem(model: type, form_data: dict) -> str | None:
+        """What auth's password policy says of the password typed for a new
+        account, translated, or None when it is fine.
+
+        The accounts screen and every form that sets a password follow the
+        policy (auth's passwords.py), so an administrator who opens an
+        account here gets the same answer as there. Only for auth's User,
+        and only for a password typed: a blank one is refused by the
+        database as any required column is. An auth older than its policy
+        says nothing here.
+        """
+        if _model_name(model) != "User":
+            return None
+        password = form_data.get("password") or ""
+        if not password:
+            return None
+        try:
+            from splent_io.splent_feature_auth.passwords import password_problem
+        except (ImportError, AttributeError):
+            return None
+        return password_problem(password)
 
     @staticmethod
     def create_record(model: type, form_data: dict):

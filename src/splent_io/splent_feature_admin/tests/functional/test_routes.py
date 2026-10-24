@@ -5,6 +5,8 @@ Tests use Flask's test client to exercise full HTTP
 request/response cycles (GET, POST, redirects, rendered HTML).
 """
 
+import pytest
+
 
 def test_dashboard_requires_login(test_client):
     response = test_client.get("/admin", follow_redirects=False)
@@ -70,7 +72,7 @@ def test_create_user_with_only_email_and_password(logged_in_client, test_app):
         "/admin/User/create",
         data={
             "email": "new@example.com",
-            "password": "s3cret",
+            "password": "s3cret-pass",
             "created_at": "",
             "active": "1",
         },
@@ -82,8 +84,8 @@ def test_create_user_with_only_email_and_password(logged_in_client, test_app):
         assert user is not None
         assert user.created_at is not None
         assert user.active is True
-        assert user.password != "s3cret"
-        assert user.check_password("s3cret")
+        assert user.password != "s3cret-pass"
+        assert user.check_password("s3cret-pass")
 
 
 def test_created_user_can_log_in(logged_in_client, test_client, test_app):
@@ -91,7 +93,7 @@ def test_created_user_can_log_in(logged_in_client, test_client, test_app):
         "/admin/User/create",
         data={
             "email": "new@example.com",
-            "password": "s3cret",
+            "password": "s3cret-pass",
             "created_at": "",
             "active": "1",
         },
@@ -99,10 +101,75 @@ def test_created_user_can_log_in(logged_in_client, test_client, test_app):
     logged_in_client.get("/logout")
     response = test_client.post(
         "/login",
-        data={"email": "new@example.com", "password": "s3cret"},
+        data={"email": "new@example.com", "password": "s3cret-pass"},
         follow_redirects=False,
     )
     assert response.status_code == 302
+
+
+@pytest.fixture
+def in_english(test_app, logged_in_client, monkeypatch):
+    """auth's messages are translated, and these tests read English."""
+    supported = list(test_app.config.get("BABEL_SUPPORTED_LOCALES") or ["en"])
+    if "en" not in supported:
+        monkeypatch.setitem(
+            test_app.config, "BABEL_SUPPORTED_LOCALES", [*supported, "en"]
+        )
+    with logged_in_client.session_transaction() as session:
+        session["locale"] = "en"
+
+
+def test_a_new_account_follows_auths_password_policy(
+    logged_in_client, test_app, monkeypatch, in_english
+):
+    """The accounts screen refused a short password and this screen took
+    it. Both follow auth's policy now (AUTH_PASSWORD_MIN_LENGTH)."""
+    monkeypatch.setitem(test_app.config, "AUTH_PASSWORD_MIN_LENGTH", 12)
+
+    response = logged_in_client.post(
+        "/admin/User/create",
+        data={"email": "short@example.com", "password": "eleven-char", "active": "1"},
+    )
+
+    assert response.status_code == 200
+    assert b"The password needs at least 12 characters." in response.data
+    assert b'value="short@example.com"' in response.data
+    assert b"eleven-char" not in response.data
+    with test_app.app_context():
+        assert _users().query.filter_by(email="short@example.com").first() is None
+
+
+def test_a_password_found_in_a_breach_opens_no_account(
+    logged_in_client, test_app, monkeypatch, in_english
+):
+    from splent_io.splent_feature_auth import passwords
+
+    if not hasattr(passwords, "is_breached"):
+        pytest.skip("this auth has no breach check")
+    monkeypatch.setitem(test_app.config, "AUTH_PASSWORD_BREACH_CHECK", True)
+    monkeypatch.setattr(passwords, "is_breached", lambda p: p == "password1234")
+
+    response = logged_in_client.post(
+        "/admin/User/create",
+        data={"email": "leaky@example.com", "password": "password1234", "active": "1"},
+    )
+
+    assert b"data breach" in response.data
+    with test_app.app_context():
+        assert _users().query.filter_by(email="leaky@example.com").first() is None
+
+
+def test_an_account_created_here_has_a_usable_password(logged_in_client, test_app):
+    """has_usable_password is not on the form, so no unticked box turns it
+    off: the password typed is the account's own."""
+    logged_in_client.post(
+        "/admin/User/create",
+        data={"email": "own@example.com", "password": "s3cret-pass", "active": "1"},
+    )
+
+    with test_app.app_context():
+        user = _users().query.filter_by(email="own@example.com").first()
+        assert getattr(user, "has_usable_password", True) is True
 
 
 def test_create_form_does_not_demand_a_timestamp(logged_in_client):
@@ -142,7 +209,7 @@ def test_a_datetime_typed_by_the_browser_is_stored(logged_in_client, test_app):
         "/admin/User/create",
         data={
             "email": "dated@example.com",
-            "password": "x",
+            "password": "s3cret-pass",
             "created_at": "2026-09-01T10:30",
             "active": "1",
         },
@@ -224,7 +291,7 @@ def test_a_duplicate_unique_value_comes_back_to_the_form(logged_in_client):
         "/admin/User/create",
         data={
             "email": "admin@admin.com",
-            "password": "s3cret",
+            "password": "s3cret-pass",
             "created_at": "",
             "active": "1",
         },
@@ -233,7 +300,7 @@ def test_a_duplicate_unique_value_comes_back_to_the_form(logged_in_client):
     assert "'email'" in _alert(response)
     assert b'value="admin@admin.com"' in response.data
     # The secret is the one thing not echoed back.
-    assert b"s3cret" not in response.data
+    assert b"s3cret-pass" not in response.data
 
 
 def test_an_empty_required_field_comes_back_to_the_form(logged_in_client, test_app):
