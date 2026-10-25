@@ -11,8 +11,6 @@ license = "LGPL-3.0-or-later"
 license-files = ["COPYING", "COPYING.LESSER"]
 
 dependencies = [
-    # The panel's entry goes through the framework's menu registry and its
-    # pages extend shell('app'), both in the framework since 1.20.0.
     "splent_framework>=1.20.0",
 ]
 
@@ -27,13 +25,6 @@ exclude = ["*.tests", "*.tests.*"]
 [tool.splent]
 cli_version = "1.4.5"
 
-# ── Feature Contract (auto-generated) ────────────────────────────────────────
-# Run `splent feature:contract --write` to refresh it from the source.
-# A refresh keeps description, category, tags, env,
-# requires.features_manual (dependencies invisible to static analysis),
-# requires.features_optional (what the scan infers is added to it)
-# and provides.routes_manual (routes built from configuration at
-# registration time, which have no literal path to find in source).
 [tool.splent.contract]
 description = "Auto-generated CRUD admin panel for all product models"
 archetype = "light"
