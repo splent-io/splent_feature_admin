@@ -44,12 +44,10 @@
     box-shadow: -10px 0 10px -10px rgba(15, 23, 42, 0.3);
 }
 
+/* A head cell takes the background its head has: a band of colour
+   (table-dark, table-light) sets --bs-table-bg, a plain head leaves it. */
 .table thead .sp-sticky-end {
-    background-color: var(--s-bg, #f8fafc);
-}
-
-.table-dark .sp-sticky-end {
-    background-color: #0f172a;
+    background-color: var(--bs-table-bg, var(--s-bg, #f8fafc));
 }
 
 .table-striped tbody tr:nth-of-type(odd) > .sp-sticky-end {
