@@ -22,6 +22,13 @@
     {% endif %}
 {% endwith %}
 
+{#- What other features say of their part of the hub, each a card
+    (admin.dashboard.cards): the search index, say. -#}
+{% set cards = render_template_hooks("admin.dashboard.cards") %}
+{% if cards | trim %}
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-4">{{ cards }}</div>
+{% endif %}
+
 {% if not is_admin %}
 {# Staff land here from the top bar and the sidebar. The cards below open the
    generic CRUD, which is not theirs, so what they get is a pointer to the
