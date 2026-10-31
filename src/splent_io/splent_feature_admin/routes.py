@@ -5,12 +5,16 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from splent_framework.decorators.decorators import role_required
 
+# Who may use what. The generic CRUD reaches every model in the product, so it
+# is the most privileged screen there is: ADMIN_ROLES. The dashboard lands
+# everyone whose work happens in the panel (PANEL_ROLES); staff get a pointer
+# to the sections their own features hang off the sidebar. The sidebar link,
+# the top bar and other features (through AdminService.can_open_panel) read
+# the same names, so nobody is shown a door that answers 403.
+from splent_framework.roles import ADMIN_ROLES, PANEL_ROLES
+
 from splent_io.splent_feature_admin import admin_bp
-from splent_io.splent_feature_admin.services import (
-    ADMIN_ROLES,
-    PANEL_ROLES,
-    AdminService,
-)
+from splent_io.splent_feature_admin.services import AdminService
 
 
 def _has_role(*roles) -> bool:

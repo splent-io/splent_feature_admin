@@ -15,7 +15,7 @@ def _register_menu():
     """The way into the panel, first in the Administration section.
 
     No roles here: the entry takes the ones role_required gives the
-    dashboard (services.PANEL_ROLES), so it shows to exactly the accounts
+    dashboard (splent_framework.roles.PANEL_ROLES), so it shows to exactly the accounts
     the panel lets in. It is current on every screen of the blueprint, and
     a more precise entry of another feature (auth's Users) wins on its own.
     It reads Dashboard, as the admin bar's link does: under the section's

@@ -5,6 +5,7 @@ from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.exc import SQLAlchemyError
 
 from splent_framework.db import db
+from splent_framework.roles import PANEL_ROLES
 
 
 # Column types to skip in list views (too verbose for table display)
@@ -35,16 +36,6 @@ _PROTECTED_COLUMNS = {
     },
     "MediaItem": {"access", "owner_feature", "owner_ref", "filename", "url"},
 }
-
-# Who may use what. The generic CRUD reaches every model in the product, so it
-# is the most privileged screen there is. The dashboard lands everyone whose
-# work happens in the panel; staff get a pointer to the sections their own
-# features hang off the sidebar, and the generic CRUD stays behind
-# ADMIN_ROLES. The sidebar link, the top bar and other features (through
-# AdminService.can_open_panel) all read these, so nobody is shown a door
-# that answers 403.
-ADMIN_ROLES = ("admin",)
-PANEL_ROLES = ("admin", "staff")
 
 # What a database says when it refuses a row, in the dialects a product may
 # run on. The reason only survives in the driver's own text once SQLAlchemy

@@ -95,7 +95,7 @@ def admin_bar():
 
 def panel_assets():
     href = url_for("admin.assets", subfolder="css", filename="panel.css")
-    return Markup(f'<link rel="stylesheet" href="{href}">')
+    return Markup('<link rel="stylesheet" href="{}">').format(href)
 
 
 register_template_hook("layout.head.css", panel_assets, order=50)
