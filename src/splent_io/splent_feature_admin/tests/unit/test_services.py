@@ -174,3 +174,25 @@ def test_an_anonymous_visitor_cannot_open_the_panel():
 )
 def test_referencing_table_reads_the_driver_text(text, expected):
     assert AdminService.referencing_table(_Refused(text)) == expected
+
+
+def test_a_model_its_feature_keeps_for_itself_is_not_offered(monkeypatch):
+    """Tokens, counters and caches were in the generic screens beside the
+    content, one click from being edited by hand."""
+    from types import SimpleNamespace
+
+    from splent_io.splent_feature_admin import services
+
+    class Post:
+        pass
+
+    class ApiToken:
+        __admin_internal__ = True
+
+    fake_db = SimpleNamespace(
+        Model=SimpleNamespace(__subclasses__=lambda: [Post, ApiToken])
+    )
+    monkeypatch.setattr(services, "db", fake_db)
+
+    assert services.AdminService.get_models() == {"Post": Post}
+    assert services.AdminService.get_model("ApiToken") is None

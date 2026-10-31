@@ -153,8 +153,15 @@ class AdminService:
 
     @staticmethod
     def get_models() -> dict[str, type]:
-        """Return all registered SQLAlchemy model classes keyed by name."""
-        return {cls.__name__: cls for cls in db.Model.__subclasses__()}
+        """The models the generic screens offer, keyed by name: every one
+        but those their feature keeps for itself (tokens, counters, caches,
+        uploads in progress, rows another screen manages), which set
+        ``__admin_internal__`` (splent_framework.admin.INTERNAL)."""
+        return {
+            cls.__name__: cls
+            for cls in db.Model.__subclasses__()
+            if not getattr(cls, "__admin_internal__", False)
+        }
 
     @staticmethod
     def get_model(name: str) -> type | None:
