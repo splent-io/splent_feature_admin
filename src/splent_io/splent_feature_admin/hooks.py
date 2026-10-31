@@ -6,6 +6,7 @@ from flask import request, url_for
 from flask_babel import gettext as _
 from flask_login import current_user
 from markupsafe import Markup, escape
+from splent_framework.managers.security_headers_manager import csp_nonce
 
 from splent_io.splent_feature_admin.services import AdminService
 
@@ -32,8 +33,9 @@ def admin_sidebar_link():
 
 # WordPress-style fixed top bar. CSS is inlined so it works on any public page
 # (no feather icons there). The body offset only applies when the bar renders.
+# The <style> carries the page's nonce, which the Content-Security-Policy asks
+# of every inline style.
 _ADMIN_BAR_CSS = (
-    "<style>"
     "#sp-adminbar{position:fixed;top:0;left:0;right:0;height:32px;background:#1d2327;"
     "color:#f0f0f1;display:flex;align-items:center;padding:0 6px;z-index:99999;"
     "font:13px/32px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;"
@@ -45,7 +47,6 @@ _ADMIN_BAR_CSS = (
     "#sp-adminbar .sp-adminbar__spacer{flex:1}"
     "#sp-adminbar .sp-adminbar__me{opacity:.7;padding:0 10px}"
     "body.cms-public{padding-top:32px}"
-    "</style>"
 )
 
 
@@ -69,7 +70,8 @@ def admin_bar():
         else ""
     )
     return (
-        _ADMIN_BAR_CSS + '<div id="sp-adminbar">'
+        f'<style nonce="{escape(csp_nonce())}">{_ADMIN_BAR_CSS}</style>'
+        '<div id="sp-adminbar">'
         f"{dashboard}"
         f'<a href="/">{escape(_("View site"))}</a>'
         f"{context}"
