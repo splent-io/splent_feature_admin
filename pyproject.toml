@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "splent_feature_admin"
-version = "1.9.0"
+version = "1.10.0"
 readme = "README.md"
 requires-python = ">=3.13"
 license = "LGPL-3.0-or-later"
@@ -49,5 +49,5 @@ signals  = []
 services  = ["AdminService"]
 templates = ["admin/dashboard.html", "admin/delete.html", "admin/error.html", "admin/form.html", "admin/list.html"]
 models    = []
-hooks     = ["layout.authenticated_sidebar", "layout.body_start", "layout.head.css"]
+hooks     = ["admin.bar.context", "admin.dashboard.cards", "layout.authenticated_sidebar", "layout.body_start", "layout.head.css"]
 routes    = true
