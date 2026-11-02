@@ -46,6 +46,8 @@ _ADMIN_BAR_CSS = (
     "#sp-adminbar .sp-adminbar__brand{font-weight:600}"
     "#sp-adminbar .sp-adminbar__spacer{flex:1}"
     "#sp-adminbar .sp-adminbar__me{opacity:.7;padding:0 10px}"
+    # On a phone the address would leave Log out past the screen.
+    "@media(max-width:480px){#sp-adminbar .sp-adminbar__me{display:none}}"
     "body.cms-public{padding-top:32px}"
 )
 
