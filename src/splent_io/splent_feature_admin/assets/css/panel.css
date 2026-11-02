@@ -36,6 +36,15 @@
     --bs-table-hover-bg: rgba(15, 23, 42, 0.04);
 }
 
+/* The generic list knows nothing of its columns, so a long value keeps to one
+   line with an ellipsis instead of squeezing the others to a word per line. */
+.sp-admin-list > tbody > tr > td:not(.sp-sticky-end) {
+    max-width: 22rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .table .sp-sticky-end {
     position: sticky;
     right: 0;
@@ -51,7 +60,7 @@
 }
 
 .table-striped tbody tr:nth-of-type(odd) > .sp-sticky-end {
-    background-image: linear-gradient(rgba(248, 250, 252, 0.5), rgba(248, 250, 252, 0.5));
+    background-image: linear-gradient(var(--bs-table-striped-bg), var(--bs-table-striped-bg));
 }
 
 .table-hover tbody tr:hover > .sp-sticky-end,
