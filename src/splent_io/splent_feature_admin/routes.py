@@ -155,6 +155,7 @@ def model_list(model_name):
         columns=columns,
         pagination=pagination,
         records=pagination.items,
+        url_args=AdminService.url_args,
     )
 
 
@@ -200,16 +201,20 @@ def create(model_name):
 
 
 @admin_bp.route("/admin/<model_name>/<int:id>", methods=["GET", "POST"])
+@admin_bp.route("/admin/<model_name>/~<key>", methods=["GET", "POST"])
 @role_required(*ADMIN_ROLES)
-def edit(model_name, id):
+def edit(model_name, id=None, key=None):
     model = AdminService.get_model(model_name)
     if model is None:
         flash(_("Model '%(name)s' not found.", name=model_name), "danger")
         return redirect(url_for("admin.dashboard"))
 
-    record = AdminService.get_record(model, id)
+    record = AdminService.get_record(model, id, key=key)
     if record is None:
-        flash(_("%(name)s with id %(id)s not found.", name=model_name, id=id), "danger")
+        flash(
+            _("%(name)s with id %(id)s not found.", name=model_name, id=id or key),
+            "danger",
+        )
         return redirect(url_for("admin.model_list", model_name=model_name))
 
     columns = AdminService.get_editable_columns(model, for_update=True)
@@ -240,16 +245,20 @@ def edit(model_name, id):
 
 
 @admin_bp.route("/admin/<model_name>/<int:id>/delete", methods=["GET", "POST"])
+@admin_bp.route("/admin/<model_name>/~<key>/delete", methods=["GET", "POST"])
 @role_required(*ADMIN_ROLES)
-def delete(model_name, id):
+def delete(model_name, id=None, key=None):
     model = AdminService.get_model(model_name)
     if model is None:
         flash(_("Model '%(name)s' not found.", name=model_name), "danger")
         return redirect(url_for("admin.dashboard"))
 
-    record = AdminService.get_record(model, id)
+    record = AdminService.get_record(model, id, key=key)
     if record is None:
-        flash(_("%(name)s with id %(id)s not found.", name=model_name, id=id), "danger")
+        flash(
+            _("%(name)s with id %(id)s not found.", name=model_name, id=id or key),
+            "danger",
+        )
         return redirect(url_for("admin.model_list", model_name=model_name))
 
     # Deleting the row one is signed in as ends the session with nobody left

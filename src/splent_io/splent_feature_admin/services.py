@@ -1,3 +1,5 @@
+import base64
+import json
 import re
 from datetime import datetime
 
@@ -314,9 +316,60 @@ class AdminService:
 
     # ── CRUD operations ──────────────────────────────────────────────────
 
+    # A record is named in its URL by its primary key. A model keyed by an
+    # integer id keeps /admin/<Model>/<id>. One keyed otherwise, by another
+    # column or by several (CachedModel by machine and model name, which has
+    # a slash), goes as /admin/<Model>/~<key>, its values as URL-safe base64
+    # JSON. The list used to link every row by record.id and answered 500
+    # for those models as soon as they had a row.
+
     @staticmethod
-    def get_record(model: type, record_id: int):
-        """Fetch a single record by primary key."""
+    def url_args(record) -> dict:
+        """The arguments url_for needs for a record's edit and delete pages."""
+        values = sa_inspect(record).mapper.primary_key_from_instance(record)
+        if len(values) == 1 and type(values[0]) is int:
+            return {"id": values[0]}
+        raw = json.dumps(
+            [v.isoformat() if isinstance(v, datetime) else v for v in values]
+        ).encode()
+        return {"key": base64.urlsafe_b64encode(raw).decode().rstrip("=")}
+
+    @staticmethod
+    def parse_key(model: type, key: str):
+        """The primary key a URL's ~<key> names, in the model's own types
+        (a tuple when it has several columns); None when it names none."""
+        try:
+            raw = base64.urlsafe_b64decode(key + "=" * (-len(key) % 4))
+            values = json.loads(raw)
+        except ValueError:
+            return None
+        columns = list(sa_inspect(model).primary_key)
+        if not isinstance(values, list) or len(values) != len(columns):
+            return None
+        typed = []
+        for column, value in zip(columns, values):
+            try:
+                kind = column.type.python_type
+            except NotImplementedError:
+                kind = None
+            if kind is datetime and isinstance(value, str):
+                try:
+                    value = datetime.fromisoformat(value)
+                except ValueError:
+                    return None
+            elif kind in (int, str, bool) and type(value) is not kind:
+                return None
+            typed.append(value)
+        return typed[0] if len(typed) == 1 else tuple(typed)
+
+    @staticmethod
+    def get_record(model: type, record_id=None, key: str | None = None):
+        """Fetch a single record by primary key: its value, or the ~<key>
+        of its URL (url_args)."""
+        if key is not None:
+            record_id = AdminService.parse_key(model, key)
+        if record_id is None:
+            return None
         return db.session.get(model, record_id)
 
     @staticmethod
