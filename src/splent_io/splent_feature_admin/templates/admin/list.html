@@ -18,16 +18,7 @@
     <a href="{{ url_for('admin.create', model_name=model_name) }}" class="btn btn-success">+ {{ _('New %(model)s', model=model_name) }}</a>
 </div>
 
-{% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-        {% for category, message in messages %}
-            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-                {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-        {% endfor %}
-    {% endif %}
-{% endwith %}
+{{ flashes() }}
 
 {% if records %}
 <div class="table-responsive">
